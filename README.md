@@ -17,7 +17,7 @@ GasDeck puts fuel, receiver batteries and engine readings on one full-screen das
 </tr>
 </table>
 
-GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The pictures use illustrative sensor readings.
+GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The sensor readings and flight history are illustrative.
 
 [Full display gallery and sensor setups](docs/Display-gallery.md) |
 [Norsk visningsgalleri](docs/Visningsgalleri-norsk.md) |
@@ -39,7 +39,7 @@ GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The pictures 
 <table>
 <tr><td><img src="docs/images/native-gasdeck-deck-photo.png" alt="One RPM and two temperatures"><br><b>One engine</b><br>RPM, flow and tank reserve.</td><td><img src="docs/images/native-gasdeck-deck-rpm1-temp4.png" alt="One RPM and four temperatures"><br><b>Four temperatures</b><br>Independently chosen measurement points.</td></tr>
 <tr><td><img src="docs/images/native-gasdeck-quad-deck-photo.png" alt="Four RPM, four temperatures and two RF slots"><br><b>Four engines</b><br>Up to four RPM and four temperatures.</td><td><img src="docs/images/native-gasdeck-numeric-deck.png" alt="Numeric measured RPM"><br><b>Numeric RPM</b><br>Measured speed and session peak.</td></tr>
-<tr><td><img src="docs/images/gasdeck-flight-log.png" alt="Illustrative flight summary"><br><b>Flight summary</b><br>Peaks, fuel use and RF signal history.</td><td><img src="docs/images/gasdeck-low-fuel.png" alt="Fuel reserve and receiver battery colors"><br><b>Reserve and alerts</b><br>Fuel reserve and separate RX capacity.</td></tr>
+<tr><td><img src="docs/images/gasdeck-flight-log.png" alt="Illustrative flight summary"><br><b>Flight summary</b><br>Peaks, fuel use and RF signal history.</td><td><img src="docs/images/gasdeck-low-fuel.png" alt="Low fuel at 12% with a 20% reserve and separate receiver battery readings"><br><b>Reserve and alerts</b><br>12% remaining with a 20% reserve.</td></tr>
 </table>
 
 ## Set up a model

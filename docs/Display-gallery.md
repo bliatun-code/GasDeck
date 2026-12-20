@@ -2,7 +2,7 @@
 
 [Home](../README.md) | [Norsk](Visningsgalleri-norsk.md) | [Configuration](Configuration.md)
 
-The four main views show **GasDeck 2026.12-v1** in the X20RS-EU simulator running ETHOS 26.2.1. The examples use illustrative telemetry. Earlier images further down show how different instrument counts fit on screen. The refreshed Deck layout places the tank beside the RX bars. See [Sensor setup](Configuration.md#sensor-setup).
+All screenshots show **GasDeck 2026.12-v1** in the X20RS-EU simulator running **ETHOS 26.2.1**. The readings are illustrative. Compare Deck and Digital below, then choose the RPM and temperature displays that match your model. For help linking sources, see [Sensor setup](Configuration.md#sensor-setup).
 
 ## Deck and Digital, with and without a picture
 
@@ -17,11 +17,11 @@ The four main views show **GasDeck 2026.12-v1** in the X20RS-EU simulator runnin
 </tr>
 </table>
 
-Choose **Appearance > Display style = Deck / Digital**, then **Image source = Image file / Selected model / Hidden**. These captures use Image file. Selected model uses the same picture area with the ETHOS model image. Only explicit Hidden reallocates that area; an image error does not. Deck is the default. Style and picture choices never change sources or calculation methods.
+Choose **Appearance → Display style** for Deck or Digital. The views on the left use **Image source → Image file**. Choose **Selected model** to use the picture assigned in ETHOS. The views on the right use **Hidden**, which gives the picture area to the instruments. Deck is the default. Display choices preserve sources and calculation methods.
 
 ## Choices in the app
 
-Open the widget menu and choose **Configure widget > Appearance**. **Display style** and **Image source** are independent. Set source pickers to telemetry actually discovered on your radio; the illustrative readings do not assign sensors automatically.
+Open **Configure widget → Appearance**. You can set the display style and image source independently.
 
 <table>
 <tr>
@@ -30,13 +30,15 @@ Open the widget menu and choose **Configure widget > Appearance**. **Display sty
 </tr>
 </table>
 
-For a two-probe example use **Engine count = 1**, **RPM displays = 1**, **Temp displays = 2**, **RPM style = Retro LCD**, **Temperature unit = Celsius**, **Tank value from = Integrate flow** and **RX1/RX2 Remaining from = Consumed mAh**. Both RX packs are **LiPo / 2 cells / 2500 mAh**, tank capacity is **1000 ml**, **Flow input units = Auto** (ml/min in this example), calibration **100%** (both under **Advanced settings**) and reserve **20%**. **RF displays = 2** with VFR in percent. The four-engine views change to **Engine count/RPM displays/Temp displays = 4/4/4**, **Displacement = 20 cc** per engine and B-24 artwork; the other settings remain the same.
+The four views above use **Retro LCD** for RPM and **Celsius** for temperature. Their **1000 ml** tank uses **Integrate flow** with a **20%** reserve. Under **Advanced settings**, flow input units are **Auto** (ml/min) and calibration is **100%**. Two RF readings show VFR in percent.
+
+Both RX batteries are 2S LiPo packs rated at 2500 mAh. These dashboard examples use **Consumed mAh** with a separate counter for each pack. The [configuration guide](Configuration.md) shows the **Voltage estimate** setup for models with only a shared consumption counter.
 
 ## Aircraft, readings and telemetry
 
-The Extra NG picture illustrates a 120 cc twin-cylinder gasoline engine with one RPM reading and two temperature probes. Set **Engine count = 1**, **RPM displays = 1** and **Temp displays = 2**.
+The aerobatic model illustrates a 120 cc twin-cylinder engine. Set **Engine count = 1**, **RPM displays = 1** and **Temp displays = 2** for one RPM reading and two cylinder head temperatures.
 
-The **B-24 scale example** uses four hypothetical 20 cc engines, four measured RPM channels and four CHT channels. The aircraft picture therefore matches the propulsion count. The tank remains one aggregate fuel instrument; it requires a common/combined fuel measurement covering the engines it represents.
+The **B-24 scale example** has four 20 cc engines. Set **Engine count**, **RPM displays** and **Temp displays** to **4** for one RPM reading and one temperature per engine. The tank display needs a combined fuel reading for all four engines.
 
 | Program role | Readings represented in these examples | Suitable installation |
 | --- | --- | --- |
@@ -50,7 +52,7 @@ The **B-24 scale example** uses four hypothetical 20 cc engines, four measured R
 | Ignition | Actual status or a switch/channel command | A command is not proof that ignition power is present |
 | RF / TX / timer | VFR %, transmitter V, model timer s | Discovered receiver/radio/model sources |
 
-Example readings vary by model. One setup uses RX1 7.80 V / 87% / 325 mAh, RX2 7.60 V / 85% / 375 mAh, 2500 mAh per battery. Total consumption is 700 mAh; current 1.80 A. Tank 1000 ml, remaining 760 ml / 76%, flow 18.0 ml/min. Do not split a combined consumption source into two invented per-battery counters.
+Example readings vary by model. One setup uses RX1 7.80 V / 87% / 325 mAh, RX2 7.60 V / 85% / 375 mAh, 2500 mAh per battery. Total consumption is 700 mAh and current is 1.80 A. Tank 1000 ml, remaining 760 ml / 76%, flow 18.0 ml/min. Do not split a combined consumption source into two invented per-battery counters.
 
 **Engine count**, **RPM displays** and **Temp displays** are independent. A single engine may have four probes; a multi-engine installation may have fewer sensors. Zero hides that instrument family without pretending a missing reading is zero.
 
@@ -58,46 +60,49 @@ See the [FrSky AES II description](https://www.frsky-rc.biz/ws/frsky-advanced-en
 
 ## RPM and temperature counts
 
-All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidden. Click an image for full resolution. Engine count follows the RPM count in these examples (minimum one engine); temperature count is independent. Single-engine examples with 3–4 temperatures represent extra measurement points, not an assertion about cylinders or engines.
+These 25 Deck views use **Hidden** with zero to four RPM readings and zero to four temperature probes. Select a picture to see it at full resolution. The examples use one engine per RPM reading, with a minimum of one engine. You can add extra temperature probes to a single engine.
 
 <table>
 <tr>
 <td><a href="images/native-gasdeck-deck-rpm0-temp0.png"><img src="images/native-gasdeck-deck-rpm0-temp0.png" alt="0 RPM / 0 temperatures" width="150"></a><br><b>0 RPM / 0 temperatures</b></td>
-<td><a href="images/native-gasdeck-deck-rpm0-temp1.png"><img src="images/native-gasdeck-deck-rpm0-temp1.png" alt="0 RPM / 1 temperatures" width="150"></a><br><b>0 RPM / 1 temperatures</b></td>
+<td><a href="images/native-gasdeck-deck-rpm0-temp1.png"><img src="images/native-gasdeck-deck-rpm0-temp1.png" alt="0 RPM / 1 temperature" width="150"></a><br><b>0 RPM / 1 temperature</b></td>
 <td><a href="images/native-gasdeck-deck-rpm0-temp2.png"><img src="images/native-gasdeck-deck-rpm0-temp2.png" alt="0 RPM / 2 temperatures" width="150"></a><br><b>0 RPM / 2 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm0-temp3.png"><img src="images/native-gasdeck-deck-rpm0-temp3.png" alt="0 RPM / 3 temperatures" width="150"></a><br><b>0 RPM / 3 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm0-temp4.png"><img src="images/native-gasdeck-deck-rpm0-temp4.png" alt="0 RPM / 4 temperatures" width="150"></a><br><b>0 RPM / 4 temperatures</b></td>
 </tr>
 <tr>
 <td><a href="images/native-gasdeck-deck-rpm1-temp0.png"><img src="images/native-gasdeck-deck-rpm1-temp0.png" alt="1 RPM / 0 temperatures" width="150"></a><br><b>1 RPM / 0 temperatures</b></td>
-<td><a href="images/native-gasdeck-deck-rpm1-temp1.png"><img src="images/native-gasdeck-deck-rpm1-temp1.png" alt="1 RPM / 1 temperatures" width="150"></a><br><b>1 RPM / 1 temperatures</b></td>
+<td><a href="images/native-gasdeck-deck-rpm1-temp1.png"><img src="images/native-gasdeck-deck-rpm1-temp1.png" alt="1 RPM / 1 temperature" width="150"></a><br><b>1 RPM / 1 temperature</b></td>
 <td><a href="images/native-gasdeck-deck-rpm1-temp2.png"><img src="images/native-gasdeck-deck-rpm1-temp2.png" alt="1 RPM / 2 temperatures" width="150"></a><br><b>1 RPM / 2 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm1-temp3.png"><img src="images/native-gasdeck-deck-rpm1-temp3.png" alt="1 RPM / 3 temperatures" width="150"></a><br><b>1 RPM / 3 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm1-temp4.png"><img src="images/native-gasdeck-deck-rpm1-temp4.png" alt="1 RPM / 4 temperatures" width="150"></a><br><b>1 RPM / 4 temperatures</b></td>
 </tr>
 <tr>
 <td><a href="images/native-gasdeck-deck-rpm2-temp0.png"><img src="images/native-gasdeck-deck-rpm2-temp0.png" alt="2 RPM / 0 temperatures" width="150"></a><br><b>2 RPM / 0 temperatures</b></td>
-<td><a href="images/native-gasdeck-deck-rpm2-temp1.png"><img src="images/native-gasdeck-deck-rpm2-temp1.png" alt="2 RPM / 1 temperatures" width="150"></a><br><b>2 RPM / 1 temperatures</b></td>
+<td><a href="images/native-gasdeck-deck-rpm2-temp1.png"><img src="images/native-gasdeck-deck-rpm2-temp1.png" alt="2 RPM / 1 temperature" width="150"></a><br><b>2 RPM / 1 temperature</b></td>
 <td><a href="images/native-gasdeck-deck-rpm2-temp2.png"><img src="images/native-gasdeck-deck-rpm2-temp2.png" alt="2 RPM / 2 temperatures" width="150"></a><br><b>2 RPM / 2 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm2-temp3.png"><img src="images/native-gasdeck-deck-rpm2-temp3.png" alt="2 RPM / 3 temperatures" width="150"></a><br><b>2 RPM / 3 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm2-temp4.png"><img src="images/native-gasdeck-deck-rpm2-temp4.png" alt="2 RPM / 4 temperatures" width="150"></a><br><b>2 RPM / 4 temperatures</b></td>
 </tr>
 <tr>
 <td><a href="images/native-gasdeck-deck-rpm3-temp0.png"><img src="images/native-gasdeck-deck-rpm3-temp0.png" alt="3 RPM / 0 temperatures" width="150"></a><br><b>3 RPM / 0 temperatures</b></td>
-<td><a href="images/native-gasdeck-deck-rpm3-temp1.png"><img src="images/native-gasdeck-deck-rpm3-temp1.png" alt="3 RPM / 1 temperatures" width="150"></a><br><b>3 RPM / 1 temperatures</b></td>
+<td><a href="images/native-gasdeck-deck-rpm3-temp1.png"><img src="images/native-gasdeck-deck-rpm3-temp1.png" alt="3 RPM / 1 temperature" width="150"></a><br><b>3 RPM / 1 temperature</b></td>
 <td><a href="images/native-gasdeck-deck-rpm3-temp2.png"><img src="images/native-gasdeck-deck-rpm3-temp2.png" alt="3 RPM / 2 temperatures" width="150"></a><br><b>3 RPM / 2 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm3-temp3.png"><img src="images/native-gasdeck-deck-rpm3-temp3.png" alt="3 RPM / 3 temperatures" width="150"></a><br><b>3 RPM / 3 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm3-temp4.png"><img src="images/native-gasdeck-deck-rpm3-temp4.png" alt="3 RPM / 4 temperatures" width="150"></a><br><b>3 RPM / 4 temperatures</b></td>
 </tr>
 <tr>
 <td><a href="images/native-gasdeck-deck-rpm4-temp0.png"><img src="images/native-gasdeck-deck-rpm4-temp0.png" alt="4 RPM / 0 temperatures" width="150"></a><br><b>4 RPM / 0 temperatures</b></td>
-<td><a href="images/native-gasdeck-deck-rpm4-temp1.png"><img src="images/native-gasdeck-deck-rpm4-temp1.png" alt="4 RPM / 1 temperatures" width="150"></a><br><b>4 RPM / 1 temperatures</b></td>
+<td><a href="images/native-gasdeck-deck-rpm4-temp1.png"><img src="images/native-gasdeck-deck-rpm4-temp1.png" alt="4 RPM / 1 temperature" width="150"></a><br><b>4 RPM / 1 temperature</b></td>
 <td><a href="images/native-gasdeck-deck-rpm4-temp2.png"><img src="images/native-gasdeck-deck-rpm4-temp2.png" alt="4 RPM / 2 temperatures" width="150"></a><br><b>4 RPM / 2 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm4-temp3.png"><img src="images/native-gasdeck-deck-rpm4-temp3.png" alt="4 RPM / 3 temperatures" width="150"></a><br><b>4 RPM / 3 temperatures</b></td>
 <td><a href="images/native-gasdeck-deck-rpm4-temp4.png"><img src="images/native-gasdeck-deck-rpm4-temp4.png" alt="4 RPM / 4 temperatures" width="150"></a><br><b>4 RPM / 4 temperatures</b></td>
 </tr>
 </table>
+
 ### Digital
+
+These nine views use **Hidden**. With both display counts at zero, Digital uses the engine area for the fuel reserve.
 
 <details>
 <summary>0 RPM / 0 temperatures</summary>
@@ -109,9 +114,9 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 </details>
 
 <details>
-<summary>0 RPM / 1 temperatures</summary>
+<summary>0 RPM / 1 temperature</summary>
 
-![0 RPM / 1 temperatures](images/native-gasdeck-digital-rpm0-temp1.png)
+![0 RPM / 1 temperature](images/native-gasdeck-digital-rpm0-temp1.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 0** · **Temp displays = 1** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
@@ -127,9 +132,9 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 </details>
 
 <details>
-<summary>1 RPM / 1 temperatures</summary>
+<summary>1 RPM / 1 temperature</summary>
 
-![1 RPM / 1 temperatures](images/native-gasdeck-digital-rpm1-temp1.png)
+![1 RPM / 1 temperature](images/native-gasdeck-digital-rpm1-temp1.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 1** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
@@ -215,6 +220,8 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 
 ## Fuel methods
 
+Each example shows 760 ml left in a 1000 ml tank. The bottom line identifies the active method. For interruptions during **Integrate flow**, compare [FLOW HOLD](images/flow-hold.png) and [FLOW GAP](images/flow-gap.png).
+
 <details>
 <summary>Capacity - consumed</summary>
 
@@ -252,6 +259,8 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 </details>
 
 ## RX battery methods
+
+Check the method under each voltage in Digital. For a LiPo with individual voltage, current and consumption readings, see the [Smart Fuel start at 60%](images/smart-fuel-start.png) and [acceptance rules](Configuration.md#smart-fuel).
 
 <details>
 <summary>Consumed mAh</summary>
@@ -333,10 +342,12 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 
 ## Missing data and warnings
 
-<details>
-<summary>Configured engine sources unavailable</summary>
+Compare the missing readings below with the [low fuel warning](images/gasdeck-low-fuel.png) at 12% remaining and a 20% reserve.
 
-![Configured engine sources unavailable](images/native-gasdeck-missing-telemetry.png)
+<details>
+<summary>Missing RPM, temperature, fuel and RX1 consumption readings</summary>
+
+![Missing RPM, temperature, fuel and RX1 consumption readings](images/native-gasdeck-missing-telemetry.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
@@ -350,6 +361,6 @@ This gallery covers the distinct display choices, rather than every combination 
 
 Each RX battery has **LiPo / LiFe**, its own cell count and method. Fuel methods are **Capacity - consumed / Integrate flow / Remaining volume / Remaining percent**. Match **ml or L** volume and **ml/min, L/min or ml/s** flow inputs to the actual source; the display uses ml and ml/min. RF has 1–3 actual sources. RPM/temperature limits, reserve, alerts and flight logging are covered in the configuration guide.
 
-Inactive fields retain their values. A source may still be required for calculation, alarm or logging when a display is hidden. Missing measurements remain unknown, not zero or full. The actual Synthetic preview warning remains intact; turn Preview off for normal use. See the [configuration guide](Configuration.md) for the complete field reference and [NOTICE](../NOTICE.md) for aircraft artwork.
+Inactive fields retain their values. A source may still be required for calculation, alarm or logging when a display is hidden. Missing measurements remain unknown, not zero or full. Turn **Synthetic preview** off for live telemetry. See the [configuration guide](Configuration.md) for the complete field reference and [NOTICE](../NOTICE.md) for aircraft artwork.
 
-B-24: [charner1963, Wikimedia Commons / Openclipart, CC0 1.0](https://commons.wikimedia.org/wiki/File:Consolidated_B-24_Liberator.svg).
+B-24 artwork by [charner1963, Wikimedia Commons / Openclipart, CC0 1.0](https://commons.wikimedia.org/wiki/File:Consolidated_B-24_Liberator.svg).

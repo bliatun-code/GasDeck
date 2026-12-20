@@ -2,7 +2,7 @@
 
 [Home](../README.md) | [English](Display-gallery.md) | [Oppsett](Konfigurasjon-norsk.md)
 
-De fire hovedbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med ETHOS 26.2.1 og illustrerende telemetri. Eldre eksempler lenger ned viser plasseringen ved ulikt antall instrumenter. Den oppdaterte Deck-visningen plasserer tanken ved siden av RX-søylene. Se [Sensor setup](Konfigurasjon-norsk.md#sensor-setup).
+Alle skjermbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med **ETHOS 26.2.1**. Målingene er eksempler. Sammenlign Deck og Digital, og velg antall turtalls- og temperaturfelt som passer modellen din. Se [Sensor setup](Konfigurasjon-norsk.md#sensor-setup) for hjelp med kildevalgene.
 
 ## Deck og Digital, med og uten bilde
 
@@ -17,11 +17,11 @@ De fire hovedbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med ETH
 </tr>
 </table>
 
-Velg **Appearance > Display style = Deck / Digital** og deretter **Image source = Image file / Selected model / Hidden**. Bildene her bruker Image file. Selected model gir samme bildeflate med bildet som er valgt i ETHOS-modellen. Bare eksplisitt Hidden omfordeler plassen; en bildefeil gjør ikke det. Deck er standard. Bilde- og stilvalg endrer ingen kilde eller beregningsmetode.
+Velg Deck eller Digital under **Appearance → Display style**. Bildene til venstre bruker **Image source → Image file**. Velg **Selected model** for å bruke modellbildet fra ETHOS. Visningene til høyre bruker **Hidden**, som gir bildeflaten til instrumentene. Deck er standard. Valg av visning bevarer kilder og beregningsmetoder.
 
 ## Valgene i programmet
 
-Åpne widgetmenyen og velg **Configure widget > Appearance**. **Display style** og **Image source** er separate valg. Kildevelgerne må settes til telemetrien som faktisk er oppdaget på egen radio; illustrasjonsdataene tilordner ingen sensorer automatisk.
+Åpne **Configure widget → Appearance**. Du kan velge visningsstil og bildekilde uavhengig av hverandre.
 
 <table>
 <tr>
@@ -30,13 +30,15 @@ Velg **Appearance > Display style = Deck / Digital** og deretter **Image source 
 </tr>
 </table>
 
-For et eksempel med to prober velger du **Engine count = 1**, **RPM displays = 1**, **Temp displays = 2**, **RPM style = Retro LCD**, **Temperature unit = Celsius**, **Tank value from = Integrate flow** og **RX1/RX2 Remaining from = Consumed mAh**. Begge RX-batterier er **LiPo / 2 cells / 2500 mAh**, tanken er **1000 ml**, **Flow input units = Auto** (ml/min i dette eksemplet), kalibrering **100 %** (begge under **Advanced settings**) og reserve **20 %**. **RF displays = 2** med VFR i prosent. Firemotorsbildene bytter til **Engine count/RPM displays/Temp displays = 4/4/4**, **Displacement = 20 cc** per motor og B-24-bilde; resten av oppsettet er det samme.
+De fire visningene over bruker **Retro LCD** for turtall og **Celsius** for temperatur. Tanken på **1000 ml** bruker **Integrate flow** med **20 %** reserve. Under **Advanced settings** er enheten for flow satt til **Auto** (ml/min) og kalibreringen til **100 %**. To RF-felt viser VFR i prosent.
+
+Begge RX-batteriene er 2S LiPo på 2500 mAh hver. Disse instrumentbildene bruker **Consumed mAh** med egen teller for hvert batteri. [Oppsettsguiden](Konfigurasjon-norsk.md) viser **Voltage estimate** for modeller som bare har en felles forbruksteller.
 
 ## Modell, verdier og telemetri
 
-Extra NG-bildet illustrerer et oppsett med én 120 cc tosylindret bensinmotor, én RPM-måling og to temperaturprober. Velg **Engine count = 1**, **RPM displays = 1** og **Temp displays = 2**.
+Akroflyet illustrerer en tosylindret motor på 120 cc. Velg **Engine count = 1**, **RPM displays = 1** og **Temp displays = 2** for å se turtallet og temperaturen på hvert av de to sylinderhodene.
 
-**B-24-skalaeksemplet** bruker fire tenkte 20 cc motorer, fire målte RPM-kanaler og fire CHT-kanaler. Bildet passer dermed til motorantallet. Tankinstrumentet viser fortsatt ett samlet drivstoffsystem og må få en felles/summert måling som dekker motorene det representerer.
+**B-24-modellen** har fire motorer på 20 cc hver i dette eksemplet. Sett **Engine count**, **RPM displays** og **Temp displays** til **4** for å vise turtall og temperatur for hver motor. Tankvisningen krever en samlet drivstoffmåling for alle fire motorene.
 
 | Rolle i programmet | Telemetri i eksemplene | Aktuelt oppsett |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ Se [FrSkys AES II-beskrivelse](https://www.frsky-rc.biz/ws/frsky-advanced-engine
 
 ## Antall RPM- og temperaturfelt
 
-Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. Klikk et bilde for full oppløsning. Motorantallet følger RPM-antallet i disse eksemplene (minst én motor); temperaturantallet er uavhengig. Enkeltmotoreksempler med 3–4 temperaturer representerer flere målepunkter, ikke ekstra sylindre eller motorer.
+Disse 25 Deck-visningene bruker **Hidden** med null til fire turtallsfelt og null til fire temperaturfelt. Velg et bilde for å se det i full oppløsning. Eksemplene har én motor per turtallsfelt og alltid minst én motor. Du kan bruke flere temperaturmålere på samme motor.
 
 <table>
 <tr>
@@ -97,7 +99,10 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 <td><a href="images/native-gasdeck-deck-rpm4-temp4.png"><img src="images/native-gasdeck-deck-rpm4-temp4.png" alt="4 RPM / 4 temperaturfelt" width="150"></a><br><b>4 RPM / 4 temperaturfelt</b></td>
 </tr>
 </table>
+
 ### Digital
+
+Disse ni visningene bruker **Hidden**. Med null turtallsfelt og null temperaturfelt viser Digital drivstoffreserven på plassen til motorinstrumentene.
 
 <details>
 <summary>0 RPM / 0 temperaturfelt</summary>
@@ -184,36 +189,38 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 
 <table>
 <tr>
-<td><a href="images/native-gasdeck-quad-deck-photo.png"><img src="images/native-gasdeck-quad-deck-photo.png" alt="Four-engine B-24 / Deck / picture" width="400"></a><br><b>Four-engine B-24 / Deck / picture</b></td>
-<td><a href="images/native-gasdeck-quad-deck-hidden.png"><img src="images/native-gasdeck-quad-deck-hidden.png" alt="Four-engine B-24 / Deck / Hidden" width="400"></a><br><b>Four-engine B-24 / Deck / Hidden</b></td>
+<td><a href="images/native-gasdeck-quad-deck-photo.png"><img src="images/native-gasdeck-quad-deck-photo.png" alt="Firemotors B-24 / Deck / modellbilde" width="400"></a><br><b>Firemotors B-24 / Deck / modellbilde</b></td>
+<td><a href="images/native-gasdeck-quad-deck-hidden.png"><img src="images/native-gasdeck-quad-deck-hidden.png" alt="Firemotors B-24 / Deck / Hidden" width="400"></a><br><b>Firemotors B-24 / Deck / Hidden</b></td>
 </tr>
 <tr>
-<td><a href="images/native-gasdeck-quad-digital-photo.png"><img src="images/native-gasdeck-quad-digital-photo.png" alt="Four-engine B-24 / Digital / picture" width="400"></a><br><b>Four-engine B-24 / Digital / picture</b></td>
-<td><a href="images/native-gasdeck-quad-digital-hidden.png"><img src="images/native-gasdeck-quad-digital-hidden.png" alt="Four-engine B-24 / Digital / Hidden" width="400"></a><br><b>Four-engine B-24 / Digital / Hidden</b></td>
+<td><a href="images/native-gasdeck-quad-digital-photo.png"><img src="images/native-gasdeck-quad-digital-photo.png" alt="Firemotors B-24 / Digital / modellbilde" width="400"></a><br><b>Firemotors B-24 / Digital / modellbilde</b></td>
+<td><a href="images/native-gasdeck-quad-digital-hidden.png"><img src="images/native-gasdeck-quad-digital-hidden.png" alt="Firemotors B-24 / Digital / Hidden" width="400"></a><br><b>Firemotors B-24 / Digital / Hidden</b></td>
 </tr>
 </table>
 
 ## RPM-presentasjon
 
 <details>
-<summary>Deck / Numeric RPM</summary>
+<summary>Deck / numerisk turtall</summary>
 
-![Deck / Numeric RPM](images/native-gasdeck-numeric-deck.png)
+![Deck / numerisk turtall](images/native-gasdeck-numeric-deck.png)
 
 **Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Numeric** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
 <details>
-<summary>Digital / Numeric RPM</summary>
+<summary>Digital / numerisk turtall</summary>
 
-![Digital / Numeric RPM](images/native-gasdeck-numeric-digital.png)
+![Digital / numerisk turtall](images/native-gasdeck-numeric-digital.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Numeric** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
 ## Drivstoffmetoder
+
+Alle eksemplene viser 760 ml igjen på en tank på 1000 ml. Nederste linje viser valgt metode. Sammenlign [FLOW HOLD](images/flow-hold.png) og [FLOW GAP](images/flow-gap.png) ved korte og lange avbrudd med **Integrate flow**.
 
 <details>
 <summary>Capacity - consumed</summary>
@@ -252,6 +259,8 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 </details>
 
 ## RX-batterimetoder
+
+I Digital står metoden under spenningen for hvert batteri. Har LiPo-batteriet egne målinger av spenning, strøm og forbruk, se [Smart Fuel ved 60 % startkapasitet](images/smart-fuel-start.png) og [reglene for godkjenning](Konfigurasjon-norsk.md#smart-fuel).
 
 <details>
 <summary>Consumed mAh</summary>
@@ -292,9 +301,9 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 ## Temperaturenheter
 
 <details>
-<summary>Fahrenheit temperature labels</summary>
+<summary>Temperatur i Fahrenheit</summary>
 
-![Fahrenheit temperature labels](images/native-gasdeck-fahrenheit.png)
+![Temperatur i Fahrenheit](images/native-gasdeck-fahrenheit.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Temperature unit = Fahrenheit**.
 
@@ -312,9 +321,9 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 </details>
 
 <details>
-<summary>Custom background/accent</summary>
+<summary>Egen bakgrunns- og aksentfarge</summary>
 
-![Custom background/accent](images/native-gasdeck-custom-theme.png)
+![Egen bakgrunns- og aksentfarge](images/native-gasdeck-custom-theme.png)
 
 **Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Background = Custom**.
 
@@ -323,9 +332,9 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 ## RF
 
 <details>
-<summary>Three independent RF displays</summary>
+<summary>Tre uavhengige RF-målinger</summary>
 
-![Three independent RF displays](images/native-gasdeck-rf-three.png)
+![Tre uavhengige RF-målinger](images/native-gasdeck-rf-three.png)
 
 **Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **RF displays = 3**.
 
@@ -333,10 +342,12 @@ Alle 25 kombinasjoner av 0–4 RPM og 0–4 temperaturfelt i Deck, med Hidden. K
 
 ## Manglende data og varsling
 
-<details>
-<summary>Configured engine sources unavailable</summary>
+Sammenlign de manglende målingene nedenfor med [varselet om lite drivstoff](images/gasdeck-low-fuel.png) ved 12 % igjen og 20 % reserve.
 
-![Configured engine sources unavailable](images/native-gasdeck-missing-telemetry.png)
+<details>
+<summary>Mangler turtall, temperatur, drivstoffnivå og forbruk for RX1</summary>
+
+![Mangler turtall, temperatur, drivstoffnivå og forbruk for RX1](images/native-gasdeck-missing-telemetry.png)
 
 **Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
@@ -350,6 +361,6 @@ Dette galleriet dekker de ulike visningsvalgene; det er ikke alle kombinasjoner 
 
 Hvert RX-batteri velges som **LiPo / LiFe**, med eget celletall og metode. Drivstoff kan beregnes fra **Capacity - consumed / Integrate flow / Remaining volume / Remaining percent**. Bruk **ml eller L** for volum og **ml/min, L/min eller ml/s** for flow etter kildens faktiske enhet; visningen bruker ml og ml/min. RF har 1–3 faktiske kilder. RPM-/temperaturgrenser, reservemengde, alarmer og flylogg er forklart i oppsettsguiden.
 
-Grå felt beholder verdiene sine. En kilde kan fortsatt være nødvendig for beregning, alarm eller logg når et instrument er skjult. Manglende måling vises som ukjent, ikke null eller fullt. Behold ekte Synthetic preview-varsel og slå Preview av ved vanlig bruk. Se [oppsettsguiden](Konfigurasjon-norsk.md) for full feltreferanse og [NOTICE](../NOTICE.md) for modellbilder.
+Grå felt beholder verdiene sine. En kilde kan fortsatt være nødvendig for beregning, alarm eller logg når et instrument er skjult. Manglende måling vises som ukjent, ikke null eller fullt. Slå av **Synthetic preview** for å vise direkte telemetri. Se [oppsettsguiden](Konfigurasjon-norsk.md) for full feltreferanse og [NOTICE](../NOTICE.md) for modellbilder.
 
-B-24: [charner1963, Wikimedia Commons / Openclipart, CC0 1.0](https://commons.wikimedia.org/wiki/File:Consolidated_B-24_Liberator.svg).
+B-24-illustrasjon av [charner1963, Wikimedia Commons / Openclipart, CC0 1.0](https://commons.wikimedia.org/wiki/File:Consolidated_B-24_Liberator.svg).

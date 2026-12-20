@@ -12,7 +12,9 @@
 2. Start ETHOS på nytt og velg GasDeck i et felt som dekker hele skjermen. Åpne **Configure widget** og kontroller **2026.12-v1** øverst. Suite viser **26.12.1**. Hvis widgeten fortsatt viser feil versjon, fjern bare `/scripts/GasDeck/main.luac` og start på nytt.
 3. Slå av **Synthetic preview** for ekte telemetri. **Full screen required** betyr at du må velge et fullskjermsfelt. Ved **Screen size unavailable** prøver appen å lese skjermmålene igjen.
 
-Eksemplet bruker TD SR18 med to RX-batterier og AES II med én RPM- og én temperaturvisning. Bildene viser illustrerende målinger i simulatoren. Eldre bilder kan ha andre feltnavn og en annen plassering. Kontroller kildenavn og enheter på din radio. Se også [Home-meny og navigasjon](#home-meny-og-navigasjon).
+Skjermbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med **ETHOS 26.2.1**. Du kan bruke **Sensor setup** med **Advanced settings** avslått. De detaljerte oppsettsbildene nedenfor viser de ekstra feltene du får når du slår det på. Noen kildefelt står fortsatt tomme. Målingene og flyloggen er eksempler.
+
+Tabellene viser forslag til kildevalg for TD SR18 og AES II. Velg kilder etter funksjon og enhet på din egen radio. Kildenavnene kan avvike fra skjermbildene. Se også [Home-meny og navigasjon](#home-meny-og-navigasjon).
 
 <table>
 <tr>
@@ -38,11 +40,11 @@ Søk opp modellens sensorer i **ETHOS → Telemetry**. Åpne **Configure widget 
 **Gjenoppretting av kilder.** Med én GasDeck-widget på modellen lagres en egen kopi av kildevalgene. Hvis widgeten åpner med tom kildeliste og finner en passende kopi, bruker du **Source backup → Review... → Restore** før du redigerer. Bare bekreftede treff hentes tilbake. Sjekk alle felt og velg eventuelle manglende kilder manuelt. Dette gjenoppretter bare kildevalg. Bruk Remap sensors for å endre eksisterende koblinger.
 
 <table>
-<tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck konfigurasjon og versjon"><br><b>Åpne Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Sensorforslag"><br><b>Finn passende sensorer</b></td></tr>
-<tr><td><img src="images/sensor-setup-choices.png" alt="Valg mellom passende radiosignalkilder"><br><b>Velg mellom flere treff</b></td><td><img src="images/sensor-setup-confirm.png" alt="Bekreftelse før lagring"><br><b>Bekreft før lagring</b></td></tr>
+<tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck konfigurasjon og versjon"><br><b>Åpne Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Seks foreslåtte koblinger og fire felt som krever valg"><br><b>Finn passende sensorer</b></td></tr>
+<tr><td><img src="images/sensor-setup-choices.png" alt="Valg av RSSI eller VFR på 2,4 GHz eller 900 MHz for RF 1"><br><b>Velg mellom flere treff</b></td><td><img src="images/sensor-setup-confirm.png" alt="Bekreftelse av åtte sensorkoblinger"><br><b>Bekreft før lagring</b></td></tr>
 </table>
 
-De fire eldre eksemplene viser Suggest sensors. Navn og antall treff avhenger av modellen.
+I dette eksemplet foreslår **Suggest sensors** seks koblinger. Fire andre felt krever at du velger kilde selv. I listen for RF kan du velge mellom RSSI og VFR. Når du velger to kilder til, viser bekreftelsen åtte koblinger. Kontroller de resterende feltene manuelt. Antall treff avhenger av sensorene ETHOS har funnet.
 
 ## 1. Appearance
 
@@ -56,7 +58,7 @@ De fire eldre eksemplene viser Suggest sensors. Navn og antall treff avhenger av
 **Deck** samler drivstoff, reserve og flow ved siden av egne RX-søyler med motorinstrumentene under. **Digital** plasserer motorinstrumentene over tank og batterier. Begge bruker samme kilder og beregninger. **Image source** har valgene Selected model, Image file og Hidden. Bare Hidden gir bildeflaten til instrumentene. Inaktive felt beholder verdiene.
 
 Oppgi **Engine brand**, **Displacement** og **Engine count**.
-For dette eksemplet med én motor velger du **Engine count = 1**.
+Eksemplet har én tosylindret motor på 120 cc. Velg **Displacement = 120 cc** og **Engine count = 1**.
 Behold **Image source = Selected model** for å bruke bildet til den aktive ETHOS-modellen.
 La **Font file** (Advanced settings) stå tomt for radioens innebygde fonter.
 
@@ -69,7 +71,7 @@ Legg inn **Chemistry**, **Cells** og **Capacity** for hvert tilkoblet batteri. A
 | Remaining from | Voltage estimate | Voltage estimate |
 | Voltage source | RxBatt1 — V | RxBatt2 — V |
 
-Voltage estimate bruker spenning, kjemi og celletall. Resultatet er omtrentlig, særlig for LiFe. Se etter EST eller VOLT ESTIMATE. Legg felles RxCurrent i RX / ignition.
+Bildene viser to 2S LiPo-batterier på 2500 mAh hver. Velg en egen **Voltage source** for hvert batteri. Voltage estimate bruker spenning, kjemi og celletall. Resultatet er omtrentlig, særlig for LiFe. Se etter EST eller VOLT ESTIMATE. Legg felles RxCurrent i RX / ignition.
 
 ![RX battery 1 med Voltage estimate](images/gasdeck-setup-rx1.png)
 
@@ -110,14 +112,12 @@ I **Alerts** under Advanced settings gjelder **Smart warning** (70 %) og **Smart
 | Felt | Velg |
 | --- | --- |
 | RX total current | RxCurrent — A |
-| RX total consumed | Egen kalkulert Consumption-sensor, for eksempel RxConsuption — mAh |
+| RX total consumed | Egen kalkulert Consumption-sensor, for eksempel RxConsumption — mAh |
 | Ignition status | Tenningsbryteren, kanalen eller en faktisk statuskilde |
 | Ignition ON above (Advanced settings) | Vanligvis 0; kontroller at både ON og OFF vises riktig |
 | TX voltage | Radioens batterikilde, eller tomt felt for innebygd kilde |
 
-**RxConsuption** er et navn på en sensor du oppretter, ikke en egen fabrikkmåling.
-Du kan kalle den **RxConsumption** eller velge et annet nyttig navn.
-Den viser samlet RX-forbruk og kan ikke fordele forbruket mellom batteriene.
+**RxConsumption** er et eksempel på et navn du kan gi en beregnet sensor. Den viser samlet RX-forbruk. Hvert batteri trenger sin egen teller for å vise individuelt forbruk i mAh.
 
 ### Hvis brukt mAh mangler
 
@@ -141,24 +141,24 @@ Se [ETHOS' Consumption-sensorer](https://ethos-doc.frsky-rc.com/model-setup/tele
 | Felt | Velg |
 | --- | --- |
 | RPM displays | 1 |
-| Temp displays | 1 |
+| Temp displays | 2 |
 | RPM 1 source | AES RPM 1 — r/m (rpm), noen ganger kalt AESRPM1 |
-| Temp 1 source | AES temp. 5 — °C |
+| Temp 1 source | Første måler, for eksempel AES temp. 5 — °C |
+| Temp 2 source | Andre måler på en egen temperaturinngang — °C |
 | Temperature unit | Celsius, eventuelt Fahrenheit |
 
-**Temp 1** er første visningsfelt og kan vise AES-temperaturinngang 5.
-Velg den tilkoblede sensoren som viser en rimelig temperatur.
+**Temp 1** er det første visningsfeltet. Du velger selv hvilken temperaturinngang som hører til feltet. Kontroller at hver verdi følger riktig måler.
 Slå på **Advanced settings** og åpne Configure på nytt. Velg **RPM scale max** og **RPM red zone**. For sylinder og eksosrør setter du **Temp displays** til 2 og velger de to kildene. Angi **Temp 1 warning** og **Temp 1 critical** for sylinderen og egne grenser for Temp 2 på eksosrøret. Hvert av de fire feltene beholder grensene når det skjules. Eldre fellesgrenser brukes på alle feltene til du endrer dem.
 
 Angi varselgrense (30–300 °C) og kritisk grense (31–350 °C) i Celsius, også ved Fahrenheit-visning. Fargene i Deck, Digital og Flight log følger grensene til riktig måler. Innstillingene gir ingen ny lydalarm.
 
-![Én RPM- og én temperaturvisning](images/gasdeck-setup-engine.png)
+![Ett turtallsfelt og to temperaturfelt](images/gasdeck-setup-engine.png)
 
-![Kildefelter for temperatur](images/gasdeck-setup-temperature.png)
+![Temperaturkilder og egne grenser for hver måler](images/gasdeck-setup-temperature.png)
 
 ## 5. Fuel / flowmeter
 
-Nye oppsett bruker Integrate flow med 500 ml tank, 500 ml påfylt og 20 % reserve. Tilpass verdiene til modellen.
+Nye oppsett bruker Integrate flow med 500 ml tank, 500 ml påfylt og 20 % reserve. Eksemplet viser en tank på 1000 ml. Oppgi størrelsen på din egen tank og hvor mye drivstoff du faktisk har fylt.
 
 | Felt | Velg eller angi |
 | --- | --- |
@@ -175,13 +175,15 @@ andre målinger og skal ikke brukes til integrasjonen.
 **Fuel used source**, **Remaining source** og **Volume input units** er inaktive
 med **Integrate flow**.
 
-![Innstillinger for Integrate flow](images/gasdeck-setup-fuel.png)
+![Integrate flow med en tank på 1000 ml](images/gasdeck-setup-fuel.png)
 
 ### Refuel og datagap
 
 Sett **Refill amount** til samlet mengde i tanken etter fylling. Avslutt Synthetic preview og velg **Refuel... → Confirm** fra Home eller drivstoffinnstillingene. Med avslått modell husker GasDeck bekreftelsen og venter på første gyldige måling. Tidligere forbruk er ukjent. En aktiv, opptalt flyging sperrer Refuel. Bekreftelse under en pause avslutter økten. Sensorens egen teller forblir uendret.
 
 **Flow hold time** under Advanced settings gjelder bare Integrate flow. Velg 0 til 15 sekunder. Standard er **10 sekunder** fra siste ferske måling. Null slår av funksjonen. En gyldig måling på 0 ml/min stopper forbruket.
+
+![Flow hold time satt til standardverdien 10 sekunder](images/gasdeck-config-fuel.png)
 
 | Ved telemetribortfall | Dette skjer |
 | --- | --- |
@@ -218,6 +220,8 @@ Du kan i stedet velge **VFR 2.4G / VFR 900M** for å tegne gyldig rammerate i **
 RSSI-signalstyrke og VFR-rammelevering er forskjellige målinger.
 
 ![To RF-visninger med kildefelter](images/gasdeck-setup-rf.png)
+
+![Grenser for RSSI og VFR på første RF-kanal](images/gasdeck-config-rf.png)
 
 ## 8. Flight session
 
@@ -263,7 +267,7 @@ kontroller at drivstoffmengden tilsvarer **Refill amount** når gyldig flow er t
 **Voltage source** viser fortsatt pakkespenning og brukes til strømbortfall i flyloggen.
 Navnet på kilden endrer ikke målingstype eller enhet.
 
-Ikke halver samlet **RxConsuption** eller bruk verdien som forbruk for begge batterier.
+Ikke halver samlet **RxConsumption** eller bruk verdien som forbruk for begge batterier.
 Individuelt gjenværende fra brukt mAh forblir ukjent uten egen måling.
 GasDeck beregner ikke mAh fra strømfeltene eller summerer individuelle tellere.
 
@@ -377,6 +381,10 @@ kildene hvis du kopierer en modell.
 Velg **Flight log**, og bruk **Diagnostics** nederst til høyre. Knappen er tilgjengelig
 også uten registrert flyging. Rull hjulet til høyre for å velge knappen og korttrykk
 for å åpne; rull til venstre for å fjerne markeringen. Berøring åpner den direkte.
+
+![Flylogg med turtall, temperaturer og to VFR-kurver](images/gasdeck-flight-log.png)
+
+I dette eksemplet brukte motoren 240 ml på 7 minutter og 17 sekunder. **FLOW HOLD x1 @05:38** viser ett kort avbrudd etter 5 minutter og 38 sekunder.
 
 ![Diagnostics-knapp i en tom flylogg](images/gasdeck-flight-log-empty.png)
 

@@ -10,7 +10,9 @@ Back up the SD card and your ETHOS models together, including all files in `/scr
 2. Restart ETHOS. Select GasDeck in a full-screen area and open **Configure widget**. Check for **2026.12-v1** at the top. Suite displays **26.12.1**.
 3. Turn **Synthetic preview** off for live telemetry. **Full screen required** means the widget needs the entire LCD. If screen dimensions are unavailable, GasDeck retries automatically.
 
-This example uses a TD SR18 with two RX batteries and an AES II with one RPM and one temperature reading. Simulator images show illustrative readings. Earlier images may differ in field names and layout. Check source names and units on your radio. See [Home menu and navigation](#home-menu-and-navigation).
+The examples below show **GasDeck 2026.12-v1** in the X20RS-EU simulator running **ETHOS 26.2.1**. The examples show a model partway through setup. **Sensor setup** works with **Advanced settings** off. The detailed settings below show the extra fields available when it is on. Some sources are still blank. The readings and flight history are illustrative.
+
+The tables give example assignments for a TD SR18 and an AES II. Select sources by function and unit on your own radio. Names can differ from those on the screens. See [Home menu and navigation](#home-menu-and-navigation).
 
 <table>
 <tr>
@@ -36,11 +38,11 @@ Discover the model's sensors in **ETHOS → Telemetry**, then open **Configure w
 **Restoring missing sources.** With one GasDeck widget on the model, GasDeck saves a separate copy of source selections. If the widget opens with an empty source block and a matching copy, use **Source backup → Review... → Restore** before editing. Only verified matches return. Check every field and set unmatched sources manually. This restores links only. Use Remap sensors to change links that are still present.
 
 <table>
-<tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck configuration and version"><br><b>Open Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Sensor suggestions"><br><b>Find suitable sensors</b></td></tr>
-<tr><td><img src="images/sensor-setup-choices.png" alt="Choice between matching radio-link sensors"><br><b>Choose between alternatives</b></td><td><img src="images/sensor-setup-confirm.png" alt="Confirmation before saving"><br><b>Confirm before saving</b></td></tr>
+<tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck configuration and version"><br><b>Open Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Six suggested links and four fields to review"><br><b>Find suitable sensors</b></td></tr>
+<tr><td><img src="images/sensor-setup-choices.png" alt="RF 1 source options for RSSI and VFR at 2.4 GHz and 900 MHz"><br><b>Choose between alternatives</b></td><td><img src="images/sensor-setup-confirm.png" alt="Confirmation for eight sensor links"><br><b>Confirm before saving</b></td></tr>
 </table>
 
-The four earlier examples show Suggest sensors. The names and number of matches depend on the model.
+In this example, **Suggest sensors** proposes six links and asks you to choose sources for four more fields. The RF list offers both RSSI and VFR. Selecting two additional sources brings the confirmation to eight links. Check any remaining fields manually. The counts depend on the sensors ETHOS has discovered.
 
 ## 1. Appearance
 
@@ -54,7 +56,7 @@ The four earlier examples show Suggest sensors. The names and number of matches 
 **Deck** groups fuel, reserve and flow beside separate RX bars, with engine readings below. **Digital** puts the engine instruments above the fuel and battery panels. Both styles retain the same sources and calculations. **Image source** offers Selected model, Image file and Hidden. Only Hidden gives the picture area to the instruments. Inactive fields keep their settings.
 
 Enter your engine's **Engine brand**, **Displacement** and **Engine count**.
-For this single-engine example, use **Engine count = 1**.
+The example has one 120 cc twin-cylinder engine. Set **Displacement = 120 cc** and **Engine count = 1**.
 Keep **Image source = Selected model** to use the active ETHOS model's picture.
 Leave **Font file** (Advanced settings) blank for the radio's built-in fonts.
 
@@ -67,7 +69,7 @@ For each connected pack, fill in **Chemistry**, **Cells** and **Capacity**. New 
 | Remaining from | Voltage estimate | Voltage estimate |
 | Voltage source | RxBatt1 — V | RxBatt2 — V |
 
-Voltage estimate uses voltage, chemistry and cell count. It is approximate, especially with LiFe. Check for the EST or VOLT ESTIMATE label. Use the combined RxCurrent in RX / ignition.
+The screens show two 2S LiPo packs rated at 2500 mAh each. Assign a separate **Voltage source** to each one. Voltage estimate uses voltage, chemistry and cell count. It is approximate, especially with LiFe. Check for the EST or VOLT ESTIMATE label. Use the combined RxCurrent in RX / ignition.
 
 ![RX battery 1 with Voltage estimate](images/gasdeck-setup-rx1.png)
 
@@ -108,14 +110,12 @@ Under **Alerts** in Advanced settings, **Smart warning** (70%) and **Smart criti
 | Field | Select |
 | --- | --- |
 | RX total current | RxCurrent — A |
-| RX total consumed | Your calculated Consumption sensor, for example RxConsuption — mAh |
+| RX total consumed | Your calculated Consumption sensor, for example RxConsumption — mAh |
 | Ignition status | Your ignition switch, channel or actual status source |
 | Ignition ON above (Advanced settings) | Usually 0; verify that both ON and OFF display correctly |
 | TX voltage | Your transmitter battery source, or leave blank for the built-in source |
 
-**RxConsuption** is a user-created sensor name, not a separate factory measurement.
-You can call it **RxConsumption** or another useful name. It shows combined RX
-consumption and cannot tell how much came from each battery.
+**RxConsumption** is an example name for a calculated sensor. It measures the combined RX consumption. Each battery needs its own counter for individual mAh readings.
 
 ### If consumed mAh is missing
 
@@ -139,24 +139,24 @@ was missing. See [ETHOS Consumption sensors](https://ethos-doc.frsky-rc.com/mode
 | Field | Select |
 | --- | --- |
 | RPM displays | 1 |
-| Temp displays | 1 |
+| Temp displays | 2 |
 | RPM 1 source | AES RPM 1 — r/m (rpm), sometimes named AESRPM1 |
-| Temp 1 source | AES temp. 5 — °C |
+| Temp 1 source | First probe, for example AES temp. 5 — °C |
+| Temp 2 source | Second probe on a separate temperature input — °C |
 | Temperature unit | Celsius, or Fahrenheit if preferred |
 
-**Temp 1** means the first display slot; it can show AES temperature input 5.
-Choose the connected sensor that gives a plausible temperature.
+**Temp 1** is the first display slot. Its sensor can be on any temperature input. Check that each reading follows the intended probe.
 Turn on **Advanced settings** and reopen Configure. Choose **RPM scale max** and **RPM red zone**. For a cylinder and exhaust pipe, set **Temp displays** to 2 and select the two sources. Give **Temp 1 warning** and **Temp 1 critical** their own values, then do the same for Temp 2. Each of the four slots keeps its limits when hidden. Earlier shared limits apply to all slots until edited.
 
 Enter warning (30–300 °C) and critical (31–350 °C) values in Celsius even if you display Fahrenheit. The colors in Deck, Digital and Flight log use the matching probe's limits. These settings do not add a sound alarm.
 
-![One RPM and one temperature display](images/gasdeck-setup-engine.png)
+![One RPM and two temperature displays](images/gasdeck-setup-engine.png)
 
-![Temperature source fields](images/gasdeck-setup-temperature.png)
+![Temperature sources and separate limits for each probe](images/gasdeck-setup-temperature.png)
 
 ## 5. Fuel / flowmeter
 
-New setups use Integrate flow with 500 ml tank capacity, 500 ml loaded and a 20% reserve. Adjust these to your model.
+New setups use Integrate flow with 500 ml tank capacity, 500 ml loaded and a 20% reserve. The example uses a 1000 ml tank. Enter your own tank size and the amount actually loaded.
 
 | Field | Select or enter |
 | --- | --- |
@@ -173,13 +173,15 @@ different readings and should not drive integration.
 **Fuel used source**, **Remaining source** and **Volume input units** (Advanced settings) are inactive
 for **Integrate flow**.
 
-![Integrate flow settings](images/gasdeck-setup-fuel.png)
+![Integrate flow with a 1000 ml tank](images/gasdeck-setup-fuel.png)
 
 ### Refuel and data gaps
 
 Set **Refill amount** to the total fuel actually in the tank after filling. Exit Synthetic preview and choose **Refuel... → Confirm** in the Home menu or fuel settings. With the model off, GasDeck records the confirmation and waits for a valid reading. Any earlier consumption is unknown. A counted, active flight blocks Refuel. Confirming while paused completes the session. This action leaves the sensor's own counter unchanged.
 
 **Flow hold time** in Advanced settings applies only to Integrate flow. Select 0 to 15 seconds. The default is **10 seconds** from the last fresh reading. Zero disables the hold. A valid 0 ml/min reading stops consumption.
+
+![Flow hold time at its default of 10 seconds](images/gasdeck-config-fuel.png)
 
 | During a telemetry gap | What to expect |
 | --- | --- |
@@ -216,6 +218,8 @@ Alternatively select **VFR 2.4G / VFR 900M** to graph valid-frame rate in **%**.
 RSSI signal strength and VFR frame delivery are separate measurements.
 
 ![Two RF displays and their source fields](images/gasdeck-setup-rf.png)
+
+![RSSI and VFR thresholds for the first RF channel](images/gasdeck-config-rf.png)
 
 ## 8. Flight session
 
@@ -261,7 +265,7 @@ that the fuel amount matches **Refill amount** when a valid flow reading is avai
 **Voltage source** still displays pack voltage and supports flight power tracking.
 A source's name does not change its type or units.
 
-Do not halve combined **RxConsuption** or assign it to both batteries.
+Do not halve combined **RxConsumption** or assign it to both batteries.
 Individual consumed-mAh remaining charge stays unknown without its own measurement.
 GasDeck does not calculate mAh from its current fields or add individual counters.
 
@@ -376,6 +380,10 @@ Short-press to open **Home**. The battery actions depend on the selected methods
 Choose **Flight log**, then use **Diagnostics** at the bottom right. It is available
 even with no recorded flight. Turn the wheel right to select the button and
 short-press to open; turn left to clear its selection. Touch opens it directly.
+
+![Flight log with RPM, temperatures and two VFR graphs](images/gasdeck-flight-log.png)
+
+In this example the engine used 240 ml in 7 minutes and 17 seconds. **FLOW HOLD x1 @05:38** records one short interruption, 5 minutes and 38 seconds into the flight.
 
 ![Diagnostics button in an empty flight log](images/gasdeck-flight-log-empty.png)
 

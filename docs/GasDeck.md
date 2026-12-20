@@ -56,15 +56,16 @@ New settings can prevent older releases from opening a model's setup. Before rol
 ## Hardware mapping
 
 Discover sensors in ETHOS first. This example uses two RX voltage estimates,
-combined RX consumption, one RPM, one temperature and integrated fuel flow.
+combined RX consumption, one RPM input, two temperature probes and integrated fuel flow.
 
 | Example source and unit | GasDeck assignment |
 | --- | --- |
 | RxBatt1 / RxBatt2 — V | Each RX battery's Voltage source; Remaining from = Voltage estimate |
 | RxCurrent — A | RX total current |
-| Calculated RxConsuption — mAh | RX total consumed |
+| Calculated RxConsumption — mAh | RX total consumed |
 | AES RPM 1 — r/m | RPM 1 source |
-| AES temp. 5 — °C | Temp 1 source; first display slot can use AES input 5 |
+| AES temp. 5 — °C | Temp 1 source |
+| Second temperature probe — °C | Temp 2 source |
 | AES flow — ml/min | Flow source; Tank value from = Integrate flow |
 | Ignition switch/channel/status | Ignition status; never inferred from RPM |
 | RSSI 2.4G / RSSI 900M — dB | RF 1 / RF 2 source |
@@ -74,8 +75,7 @@ Sensor names are editable; the reading type and unit must match the field.
 Inactive configuration fields are grey. GasDeck can display up to four selected RPM
 and temperature readings; it does not create additional sensors.
 
-**RxConsuption** (or **RxConsumption**) is a user-created ETHOS **Consumption**
-sensor, not a factory measurement. Use **Source = RxCurrent**, **mAh** and
+Create an ETHOS **Consumption** sensor and name it **RxConsumption** or another useful name. Use **Source = RxCurrent**, **mAh** and
 **Persistent**, then reset manually after fully charging both packs it measures.
 Do not reset it on ignition changes or RF loss. Combined consumption cannot identify
 each pack's use; do not halve it or assign it to both batteries.
