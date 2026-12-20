@@ -6,11 +6,10 @@
 
 ## Installation
 
-Download [GasDeck-2026.11-v3.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.11-v3/GasDeck-2026.11-v3.zip) from the release assets,
-not GitHub's automatic source archive. The same ZIP supports Suite and manual installation.
+Back up your [models and scripts](#upgrading-and-rollback) before updating. Download the release asset [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip).
 
-- **FrSky Suite:** Connect the radio, open **Lua library**, choose **Install Lua scripts**, select the ZIP and click **Install scripts**. Suite installs the files into `/scripts/GasDeck/`.
-- **Manual:** Extract the ZIP, create `/scripts/GasDeck/` on the radio's script drive and copy all six extracted files into it. `main.lua` only loads `deck.lua`; both files are required:
+- In **FrSky Suite**, connect your radio, open **Lua library → Install Lua Scripts**, select the ZIP and click **Install scripts**.
+- For manual installation, create `/scripts/GasDeck/` on the radio's script drive. Copy all six files from the ZIP into it. The loader requires both Lua files.
 
 ```text
 scripts/
@@ -26,35 +25,33 @@ scripts/
 Restart ETHOS after installation.
 On first installation, select **GasDeck** in a full-screen widget area and configure your model's sources,
 capacities and fuel method.
-Open **Configure widget** from the widget menu and check the version at the top.
-Suite displays this release as **26.11.3**.
+Open **Configure widget** from the widget menu and check for **2026.12-v1** at the top.
+Suite displays this release as **26.12.1**.
 If Suite's installed entry has not refreshed, leave and reopen **Lua library**.
 
 If the widget still shows an older version after restarting, reconnect the radio,
 remove only `/scripts/GasDeck/main.luac` and restart ETHOS again.
 
-Logging and **Synthetic preview** default Off. Keep preview off when using live
-telemetry. Back up your model before updating. Keep the configured widget and existing cfg/dat files;
-saved settings, source selections and flight counts are retained.
-
-For a TD SR18 with AES II, follow the illustrated setup in menu order:
-[English](Configuration.md) or [Norsk](Konfigurasjon-norsk.md).
+Logging and **Synthetic preview** default to Off. Keep preview off for live telemetry. For a TD SR18 with AES II, follow the illustrated guide in [English](Configuration.md) or [Norwegian](Konfigurasjon-norsk.md).
 
 ## Display style and model picture
 
-Choose **Display style = Deck** for the upright batteries and familiar instruments. **Digital** offers another instrument view focused on receiver power, RPM, temperatures and fuel, with **Instrument focus: Engine** shown as information. Deck is the default for new models and settings from versions before Digital. Previously saved Deck/Digital choices are retained.
+Use a full-screen area covering the entire radio LCD. A split area shows **Full screen required**. If ETHOS cannot report the LCD dimensions, GasDeck retries automatically.
 
-**Image source** is independent in both styles: **Selected model**, **Image file** or **Hidden**. Hidden gives the picture area to larger readings. In Deck, a selected model picture keeps the familiar composition. A failed image keeps its area and shows the error; missing telemetry also retains instrument positions.
-
-Changing style or image does not change calculation methods, telemetry sources, units, alerts, acceptance or flight logging. Inactive fields retain their saved values.
-
-**Full screen:** The widget area must fill the radio's complete LCD, including on radios with a lower resolution. A split area shows **Full screen required**; choose a full-screen area to restore the instruments. **Screen size unavailable** means the LCD dimensions could not be read; the app retries automatically. Selected sources and settings are retained.
+Under **Appearance**, Deck puts the tank beside separate RX battery bars and shows RPM and temperatures below. Digital places the engine instruments above the fuel and battery panels. Both offer **Selected model**, **Image file** or **Hidden**. Hidden gives instruments the picture area. Display changes preserve sensor choices, calculations, alerts and logging.
 
 ## Upgrading and rollback
 
-Before upgrading, make a complete backup of the SD card and ETHOS model storage, including every settings and flight-counter copy. Valid settings from versions before Digital open with **Deck** as the default. Previously saved Deck/Digital choices, source selections and counts are retained. Do not delete cfg/dat files to change display style.
+Back up the SD card and ETHOS model storage together. Include the full `/scripts/` directory with every loose `.cfg` and `.dat` file. Keep your existing widget. Saved methods, sources, temperature limits and flight counts carry forward. Older models with a single temperature limit pair use it for all four slots. A missing Flow hold time defaults to 10 s.
 
-Saving settings in this release uses a newer format that 2026.10-v6 and earlier releases cannot read. Returning to those releases requires the coherent backup from before the upgrade, including model storage and all settings copies. Preserve the post-test state before restoring it. **Display style = Deck** only changes presentation; it does not downgrade the settings format.
+New settings can prevent older releases from opening a model's setup. Before rolling back, save a separate copy of the current state. Restore the older scripts, model and settings files together from the matching backup. A display change cannot convert saved files to an earlier format.
+
+## Quick setup
+
+- Enter the chemistry, cell count and capacity of each connected battery. New models use **Voltage estimate** and **Integrate flow**. Check both tank size and actual fuel loaded.
+- Discover sensors in ETHOS. Use [Suggest sensors or Remap sensors](Configuration.md#sensor-setup) to fill gaps or revise saved links. On ETHOS 1.6.8, choose sources manually.
+- If the source list is empty, a matching **Source backup** may be available with one widget per model. Choose **Review... → Restore** before editing, then check every field.
+- Turn on **Advanced settings** and reopen Configure for separate **Temp 1 warning**, **Temp 1 critical** and corresponding settings for each additional probe. Enter limits in Celsius.
 
 ## Hardware mapping
 
@@ -94,24 +91,15 @@ for sensor discovery and calculated sources.
 
 ## Estimates and safety
 
-Prefer individual consumed mAh or measured percent. With **Voltage estimate**, the
-corresponding RX battery menu shows **Remaining % is a voltage estimate.**
-The dashboard percentage has no EST label. LiFe's flat voltage curve makes the
-capacity estimate less reliable.
-Fuel estimates require correct baseline, calibration and continuous valid data.
-Missing integrated flow cannot be reconstructed. Unknown is not full.
-A command is not ignition-power feedback. GasDeck never controls ignition, throttle,
-receiver power, safety switches or failsafe. Keep native alerts and physical safeguards.
+**Voltage estimate** is approximate, especially with LiFe. For a LiPo with its own direct voltage, current and consumption, [Smart Fuel](Configuration.md#smart-fuel) uses the lower starting charge estimate and tracks further mAh use. Keep ignition OFF during the 10-second check. Review yellow starts for each pack separately. Red starts cannot be acknowledged. Always check the actual charge and the source if a counter falls unexpectedly.
 
-If an RX consumption counter unexpectedly falls, check the battery's charge and
-the current mAh reading. Exit preview and confirm ignition OFF, then choose
-**Accept RX batteries...** in the widget menu. This accepts both RX readings;
-it does not reset the sensors, flight count or fuel estimate.
+**Integrate flow** uses the last rate for up to 10 seconds by default. Set **Flow hold time** from 0 to 15 seconds. **FLOW GAP** freezes the last estimate and stops reserve alerts. Check the amount on the ground and confirm Refuel to resume.
+
+A command alone cannot verify ignition power. GasDeck never controls ignition, throttle, receiver power, safety switches or failsafe. Keep native alerts and physical safeguards in place.
 
 ## Model image and fonts
 
-Reuse the model's selected image path; fitting preserves aspect ratio. At 800 x 480,
-the image area is about 277 x 156 pixels. **320 x 180** is a good 16:9 illustration size
+Reuse the model's selected image path; fitting preserves aspect ratio. **320 x 180** is a good 16:9 illustration size
 for this GasDeck panel; 290 x 191 also works with different unused margins.
 A picture can have at most 160,000 pixels. An 800 x 480 image is over that limit,
 and the picture area then shows "Max 160k pixels; try 290x191".
@@ -144,7 +132,7 @@ is saved for each model. GasDeck loads only for models that use it and is releas
 again when you switch to a model without it. Graphs retain brief signal drops and show gaps when readings
 are missing. Live traces can take a few seconds to update.
 
-Choose **Flight log** from the five-choice Home menu. **Diagnostics** is the button
+Choose **Flight log** from the Home menu. **Diagnostics** is the button
 at the bottom right, also available with an empty log. Turn the wheel right to
 select it, then short-press, or touch it directly. **RTN** returns from the log or
 diagnostics to Dashboard; close any open menu first. Another RTN uses ETHOS's normal

@@ -1,10 +1,10 @@
 # GasDeck
 
-A full-screen receiver-power, gasoline-engine and fuel dashboard for FrSky ETHOS 1.6.6 and 26.1.2.
+GasDeck puts fuel, receiver batteries and engine readings on one full-screen dashboard for FrSky ETHOS. Use **ETHOS 26.2.1** for sensor suggestions and remapping. ETHOS 1.6.8 supports manual setup.
 
-**GasDeck 2026.11-v3: latest release. Physical radio testing passed.**
+**GasDeck 2026.12-v1** · FrSky Suite **26.12.1** · [Norsk veiledning](docs/Konfigurasjon-norsk.md)
 
-[Download GasDeck-2026.11-v3.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.11-v3/GasDeck-2026.11-v3.zip) | [Release notes](https://github.com/bliatun-code/GasDeck/releases/tag/gasdeck-2026.11-v3)
+[Download GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) | [Release notes](https://github.com/bliatun-code/GasDeck/releases/tag/gasdeck-2026.12-v1)
 
 <table>
 <tr>
@@ -17,7 +17,7 @@ A full-screen receiver-power, gasoline-engine and fuel dashboard for FrSky ETHOS
 </tr>
 </table>
 
-Genuine X20RS / ETHOS 26.1.2 simulator captures of the current stable version, with controlled illustrative telemetry. No physical sensors were connected.
+GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The pictures use illustrative sensor readings.
 
 [Full display gallery and sensor setups](docs/Display-gallery.md) |
 [Norsk visningsgalleri](docs/Visningsgalleri-norsk.md) |
@@ -26,90 +26,51 @@ Genuine X20RS / ETHOS 26.1.2 simulator captures of the current stable version, w
 [Installation and usage](docs/GasDeck.md) |
 [Lua source](scripts/GasDeck/deck.lua)
 
-Large twin-cylinder acro: one 120 cc engine, one RPM source and two CHT probes. The four-engine example uses matching B-24 artwork. See the gallery for exact program choices, source roles and units.
+## What's new in December
 
-## Display style and model picture
-
-Choose **Display style = Deck** for the upright batteries and familiar instruments. **Digital** offers another instrument view focused on receiver power, RPM, temperatures and fuel, with **Instrument focus: Engine** shown as information. Deck is the default for new models and settings from versions before Digital. Previously saved Deck/Digital choices are retained.
-
-**Image source** is independent in both styles: **Selected model**, **Image file** or **Hidden**. Hidden gives the picture area to larger readings. In Deck, a selected model picture keeps the familiar composition. A failed image keeps its area and shows the error; missing telemetry also retains instrument positions.
-
-Changing style or image does not change calculation methods, telemetry sources, units, alerts, acceptance or flight logging. Inactive fields retain their saved values.
-
-**Full screen:** The widget area must fill the radio's complete LCD, including on radios with a lower resolution. A split area shows **Full screen required**; choose a full-screen area to restore the instruments. **Screen size unavailable** means the LCD dimensions could not be read; the app retries automatically. Selected sources and settings are retained.
+- **Deck** groups the tank level, reserve and flow beside two separate RX battery readings. **Digital** gives engine instruments more space. Choose **Hidden** under Image source to use the picture area for readings.
+- [Smart Fuel](docs/Configuration.md#smart-fuel) estimates the starting charge of a partially charged LiPo, then tracks each receiver battery by its own mAh counter.
+- [Integrate flow](docs/Configuration.md#refuel-and-data-gaps) can bridge short telemetry gaps. **Flow hold time** defaults to 10 seconds. The display marks the last estimate if the gap lasts longer.
+- [Remap sensors](docs/Configuration.md#sensor-setup) lets you change saved links after discovering sensors again. Review matching backups when the widget has lost its source selections.
+- Set separate temperature warnings and critical limits for up to four probes, including a cylinder head and exhaust pipe.
 
 ## Choose your engine deck
 
 <table>
-<tr><td><img src="docs/images/native-gasdeck-deck-photo.png" alt="One RPM and two temperatures"><br><b>One engine</b><br>Retro LCD RPM, flow and tank reserve.</td><td><img src="docs/images/native-gasdeck-deck-rpm1-temp4.png" alt="One RPM and four temperatures"><br><b>Four temperatures</b><br>Independently chosen measurement points.</td></tr>
+<tr><td><img src="docs/images/native-gasdeck-deck-photo.png" alt="One RPM and two temperatures"><br><b>One engine</b><br>RPM, flow and tank reserve.</td><td><img src="docs/images/native-gasdeck-deck-rpm1-temp4.png" alt="One RPM and four temperatures"><br><b>Four temperatures</b><br>Independently chosen measurement points.</td></tr>
 <tr><td><img src="docs/images/native-gasdeck-quad-deck-photo.png" alt="Four RPM, four temperatures and two RF slots"><br><b>Four engines</b><br>Up to four RPM and four temperatures.</td><td><img src="docs/images/native-gasdeck-numeric-deck.png" alt="Numeric measured RPM"><br><b>Numeric RPM</b><br>Measured speed and session peak.</td></tr>
 <tr><td><img src="docs/images/gasdeck-flight-log.png" alt="Illustrative flight summary"><br><b>Flight summary</b><br>Peaks, fuel use and RF signal history.</td><td><img src="docs/images/gasdeck-low-fuel.png" alt="Fuel reserve and receiver battery colors"><br><b>Reserve and alerts</b><br>Fuel reserve and separate RX capacity.</td></tr>
 </table>
 
-## Highlights
+## Set up a model
 
-- Deck and Digital display styles, with an independent model-picture choice.
-- Active model name and optional reuse of its selected model picture.
-- Receiver battery readings and transmitter voltage.
-- Two independently configured LiPo/LiFe RX batteries; individual mAh, percent or explicit voltage estimate.
-- Combined RX current and consumption.
-- Independently selectable 0-4 measured RPM and 0-4 temperatures, LCD or numeric RPM.
-- Flow in ml/min; tank from consumed volume, integrated flow, remaining volume or percent.
-- Configurable reserve, separate low-fuel/RX WAV files and a repeat interval.
-- Ignition ON/OFF/unknown; source-named RSSI/VFR and 1-3 actual RF sources.
-- Per-model counter, retained last flight and optional delayed automatic log opening.
-- Configure opens with the everyday settings; **Advanced settings** shows the tuning fields.
-- Loads only for models that use GasDeck and is released again when you switch to a model without it.
-- Radio theme, black or custom background, with your selected model picture.
+1. Select **GasDeck** in a full-screen area. Discover sensors in ETHOS, then choose **Configure widget → Sensor setup → Suggest sensors**. Review each match and confirm with **Apply... → Use suggestions**. You can also choose sources manually.
+2. Enter **Chemistry**, **Cells** and **Capacity** for each connected battery. New setups start with **Voltage estimate** for both packs. Use **RX total** for shared current and consumption.
+3. Choose **RPM displays** and **Temp displays** independently. Turn on **Advanced settings** and reopen Configure widget for thresholds, input units and alert sounds.
+4. New tanks start with **Integrate flow**. Check the live flow source, tank size and actual amount loaded. Choose **Refuel... → Confirm** on the ground and verify the level when readings arrive.
 
-## Sensor setup
-
-Discover the sensors in ETHOS, then open **Configure widget → Sensor setup → Suggest sensors**. Review the matches, choose between alternatives and use **Apply... → Use suggestions** to save. Existing available selections are kept. [Step-by-step guide](docs/Configuration.md#sensor-setup).
+Existing models retain their saved methods. See the [illustrated guide](docs/Configuration.md) for other battery and tank options.
 
 ## Install GasDeck
 
-Download [GasDeck-2026.11-v3.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.11-v3/GasDeck-2026.11-v3.zip) from the release assets, not GitHub's automatic source archive. The same ZIP supports both methods:
+Back up the SD card and ETHOS models together, including loose files under `/scripts/`. Keep the configured widget. Read [upgrading and rollback](docs/GasDeck.md#upgrading-and-rollback) before installing.
 
-- **FrSky Suite:** Connect the radio, open **Lua library**, choose **Install Lua scripts**, select the ZIP and click **Install scripts**.
-- **Manual:** Extract the ZIP, create `/scripts/GasDeck/` on the radio's script drive and copy all six extracted files into it. `main.lua` only loads `deck.lua`; both files are required.
+Download [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) from the release assets.
 
-Restart ETHOS after installation.
-On first installation, select **GasDeck** in a full-screen widget area. Follow the
-[TD SR18 / AES II walkthrough](docs/Configuration.md) or [norsk veiledning](docs/Konfigurasjon-norsk.md).
-Turn **Synthetic preview** off for live operation.
-Open **Configure widget** from the widget menu and check the version at the top.
-Suite displays this release as **26.11.3**.
-If Suite's installed entry has not refreshed, leave and reopen **Lua library**.
-If the widget still shows an older version after restarting, follow the
-[installation troubleshooting](docs/GasDeck.md#installation).
+- In **FrSky Suite**, open **Lua library → Install Lua Scripts**, select the ZIP and choose **Install scripts**.
+- For manual installation, copy all six files from the ZIP into `/scripts/GasDeck/`. Keep both `main.lua` and `deck.lua`.
 
-Back up the SD card and ETHOS model storage together before updating. Keep the configured
-widget and existing cfg/dat files; saved settings, sources and flight counts are retained.
-See [upgrading and rollback](docs/GasDeck.md#upgrading-and-rollback) before returning to an older release.
+Restart ETHOS. Check **2026.12-v1** at the top of **Configure widget** and turn **Synthetic preview** off before using live telemetry. [Installation troubleshooting](docs/GasDeck.md#installation)
 
 ## Ignition and sorties
 
-ON is green, OFF red and unavailable status neutral with `--`. A switch reports
-a command, not proof of ignition power or a running engine. GasDeck never controls
-the aircraft.
+A switch reports the ignition command. Verify actual ignition power separately. Green **ON**, red **OFF** and neutral **--** show the selected source's status. GasDeck never controls the aircraft.
 
 ![Ignition OFF and TX voltage](docs/images/gasdeck-ignition-off.png)
 
-Enable logging, select throttle and ignition. Defaults: 60 s qualifying time including
-5 s above 50% normalized throttle. Valid ignition OFF ends the session and retains
-its qualified log. The next ON starts a new qualification. Unknown ignition pauses
-the current session. Blank airborne gate is optional.
+Enable **Flight session → Enable log** and select throttle and ignition sources. With the default settings a flight counts after 60 seconds including 5 seconds above 50% throttle. Ignition OFF ends the session. Unknown ignition pauses it. Loss of both RX feeds for the configured delay can also end a flight.
 
-Gasoline sorties can retain receiver batteries between flights. Confirm an actual
-**Refuel** after filling the tank. Refuel also works with the
-model off or ignition ON; a qualified active flight blocks it. Loss of both RX feeds for
-**Power loss delay** also ends the session; RF failure can resemble disconnected power.
-The last qualified log remains until a new flight qualifies. Only the counter survives
-a radio restart or model switch; graphs/summary stay in RAM. Automatic log opening defaults Off.
-
-Open **Flight log** from the five-choice Home menu. Its bottom-right **Diagnostics**
-button shows the logging conditions, even with no recorded flight. **RTN** returns
-from either view to Dashboard. See the [menu walkthrough](docs/Configuration.md#home-menu-and-navigation).
+Open **Flight log → Diagnostics** to see what is delaying a count. **RTN** returns to the dashboard. A qualified log stays available until the next flight qualifies, a model switch or a restart. The per-model count is saved. [Flight settings and navigation](docs/Configuration.md#home-menu-and-navigation)
 
 ## Safety and compatibility
 

@@ -18,7 +18,7 @@ FrSky, ETHOS, Pilot-RC and Great Power names/UI remain their respective owners' 
 
 ## Current native display gallery
 
-The Deck/Digital gallery uses genuine ETHOS 26.1.2 X20RS simulator captures of the stable app. Telemetry readings are controlled illustrations, not recordings from connected hardware. Instruments are native app output; illustrative data are disclosed in captions rather than stamped over the instruments. Production Synthetic preview behavior is unchanged.
+The main Deck and Digital views show GasDeck 2026.12-v1 in the ETHOS 26.2.1 X20RS-EU simulator. The gallery also includes earlier ETHOS 26.1.2 examples. The simulator uses illustrative telemetry and histories. See the [image notes](docs/images/README.md) for details.
 
 The supplied Pilot-RC acro artwork illustrates a large twin-cylinder model class; no particular engine installation is asserted for that airframe. It remains optional documentation artwork, with underlying artwork, markings and trademarks retained by their owners; the MIT code license does not grant unrestricted image rights.
 

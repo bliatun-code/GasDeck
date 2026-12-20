@@ -1,5 +1,14 @@
 # GasDeck change log
 
+## 2026.12-v1 - 2026-12-20
+
+- Refreshed the Deck layout with a fuel reserve marker, separate RX bars and clearer engine readings. Digital remains available.
+- Added Smart Fuel for independently measured LiPo receiver packs, with adjustable start warnings, separate acknowledgements and automatic recovery from brief telemetry gaps.
+- Added individual warning and critical temperatures for up to four probes.
+- New setups use Voltage estimate for both RX packs and Integrate flow for fuel. Enter chemistry, cell count and capacity for each pack. Saved methods are retained.
+- Integrated flow uses the last rate for up to 10 seconds by default. Choose 0 to 15 seconds. Longer gaps freeze the last estimate and stop reserve alerts until a confirmed refill.
+- Sensor setup checks active inputs, can remap existing links and offers recovery from a matching source backup. Back up model and script files together before upgrading.
+
 ## 2026.11-v3 - 2026-11-13
 
 - Opening the widget menu or one of its dialogs no longer keeps GasDeck in memory after you switch to a model without it.

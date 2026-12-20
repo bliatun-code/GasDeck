@@ -2,7 +2,7 @@
 
 [Home](../README.md) | [Norsk](Visningsgalleri-norsk.md) | [Configuration](Configuration.md)
 
-Genuine **800 × 480 captures from the X20RS simulator, ETHOS 26.1.2**, running stable GasDeck 2026.10-v7. Instruments and aircraft images are drawn by the app in the simulator. Telemetry values are controlled illustrations; no physical receiver or sensor was connected. The settings beneath each example explain how to configure that view. These layouts are retained in 2026.11-v2; see [Sensor setup](Configuration.md#sensor-setup) for the updated configuration screens.
+The four main views show **GasDeck 2026.12-v1** in the X20RS-EU simulator running ETHOS 26.2.1. The examples use illustrative telemetry. Earlier images further down show how different instrument counts fit on screen. The refreshed Deck layout places the tank beside the RX bars. See [Sensor setup](Configuration.md#sensor-setup).
 
 ## Deck and Digital, with and without a picture
 
@@ -30,11 +30,11 @@ Open the widget menu and choose **Configure widget > Appearance**. **Display sty
 </tr>
 </table>
 
-The main views use **Engine count = 1**, **RPM displays = 1**, **Temp displays = 2**, **RPM style = Retro LCD**, **Temperature unit = Celsius**, **Tank value from = Integrate flow** and **RX1/RX2 Remaining from = Consumed mAh**. Both RX packs are **LiPo / 2 cells / 2500 mAh**, tank capacity is **1000 ml**, **Flow input units = Auto** (ml/min in this example), calibration **100%** (both under **Advanced settings**) and reserve **20%**. **RF displays = 2** with VFR in percent. The four-engine views change to **Engine count/RPM displays/Temp displays = 4/4/4**, **Displacement = 20 cc** per engine and B-24 artwork; the other settings remain the same.
+For a two-probe example use **Engine count = 1**, **RPM displays = 1**, **Temp displays = 2**, **RPM style = Retro LCD**, **Temperature unit = Celsius**, **Tank value from = Integrate flow** and **RX1/RX2 Remaining from = Consumed mAh**. Both RX packs are **LiPo / 2 cells / 2500 mAh**, tank capacity is **1000 ml**, **Flow input units = Auto** (ml/min in this example), calibration **100%** (both under **Advanced settings**) and reserve **20%**. **RF displays = 2** with VFR in percent. The four-engine views change to **Engine count/RPM displays/Temp displays = 4/4/4**, **Displacement = 20 cc** per engine and B-24 artwork; the other settings remain the same.
 
 ## Aircraft, readings and telemetry
 
-The primary aircraft picture represents a **large single-engine acro model with a 120 cc twin-cylinder gasoline engine**: **Engine count = 1**, **RPM displays = 1**, **Temp displays = 2**. CHT L and CHT R are two cylinder-head probes, not two engines. The supplied Pilot-RC artwork illustrates this class of aircraft; no installed engine is asserted for that particular model.
+The Extra NG picture illustrates a 120 cc twin-cylinder gasoline engine with one RPM reading and two temperature probes. Set **Engine count = 1**, **RPM displays = 1** and **Temp displays = 2**.
 
 The **B-24 scale example** uses four hypothetical 20 cc engines, four measured RPM channels and four CHT channels. The aircraft picture therefore matches the propulsion count. The tank remains one aggregate fuel instrument; it requires a common/combined fuel measurement covering the engines it represents.
 
@@ -50,7 +50,7 @@ The **B-24 scale example** uses four hypothetical 20 cc engines, four measured R
 | Ignition | Actual status or a switch/channel command | A command is not proof that ignition power is present |
 | RF / TX / timer | VFR %, transmitter V, model timer s | Discovered receiver/radio/model sources |
 
-Main values: RX1 7.80 V / 87% / 325 mAh, RX2 7.60 V / 85% / 375 mAh, 2500 mAh per battery. Total consumption is 700 mAh; current 1.80 A. Tank 1000 ml, remaining 760 ml / 76%, flow 18.0 ml/min. Do not split a combined consumption source into two invented per-battery counters.
+Example readings vary by model. One setup uses RX1 7.80 V / 87% / 325 mAh, RX2 7.60 V / 85% / 375 mAh, 2500 mAh per battery. Total consumption is 700 mAh; current 1.80 A. Tank 1000 ml, remaining 760 ml / 76%, flow 18.0 ml/min. Do not split a combined consumption source into two invented per-battery counters.
 
 **Engine count**, **RPM displays** and **Temp displays** are independent. A single engine may have four probes; a multi-engine installation may have fewer sensors. Zero hides that instrument family without pretending a missing reading is zero.
 
@@ -104,7 +104,7 @@ All 25 combinations of 0–4 RPM and 0–4 temperature fields in Deck, with Hidd
 
 ![0 RPM / 0 temperatures](images/native-gasdeck-digital-rpm0-temp0.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 0**; **Temp displays = 0**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 0** · **Temp displays = 0** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -113,7 +113,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![0 RPM / 1 temperatures](images/native-gasdeck-digital-rpm0-temp1.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 0**; **Temp displays = 1**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 0** · **Temp displays = 1** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -122,7 +122,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![1 RPM / 0 temperatures](images/native-gasdeck-digital-rpm1-temp0.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 0**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 0** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -131,7 +131,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![1 RPM / 1 temperatures](images/native-gasdeck-digital-rpm1-temp1.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 1**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 1** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -140,7 +140,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![1 RPM / 2 temperatures](images/native-gasdeck-digital-rpm1-temp2.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -149,7 +149,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![2 RPM / 2 temperatures](images/native-gasdeck-digital-rpm2-temp2.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 2**; **RPM displays = 2**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 2** · **RPM displays = 2** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -158,7 +158,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![2 RPM / 4 temperatures](images/native-gasdeck-digital-rpm2-temp4.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 2**; **RPM displays = 2**; **Temp displays = 4**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 2** · **RPM displays = 2** · **Temp displays = 4** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -167,7 +167,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![3 RPM / 3 temperatures](images/native-gasdeck-digital-rpm3-temp3.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 3**; **RPM displays = 3**; **Temp displays = 3**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 3** · **RPM displays = 3** · **Temp displays = 3** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -176,7 +176,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![4 RPM / 4 temperatures](images/native-gasdeck-digital-rpm4-temp4.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 4**; **RPM displays = 4**; **Temp displays = 4**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 4** · **RPM displays = 4** · **Temp displays = 4** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -200,7 +200,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Deck / Numeric RPM](images/native-gasdeck-numeric-deck.png)
 
-Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Numeric**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Numeric** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -209,7 +209,7 @@ Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 
 
 ![Digital / Numeric RPM](images/native-gasdeck-numeric-digital.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Numeric**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Numeric** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -220,7 +220,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Capacity - consumed](images/native-gasdeck-fuel-method-1.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Capacity - consumed**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Capacity - consumed** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -229,7 +229,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Integrate flow](images/native-gasdeck-fuel-method-2.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -238,7 +238,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Remaining volume](images/native-gasdeck-fuel-method-3.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Remaining volume**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Remaining volume** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -247,7 +247,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Remaining percent](images/native-gasdeck-fuel-method-4.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Remaining percent**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Remaining percent** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -258,7 +258,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Consumed mAh](images/native-gasdeck-rx-method-1.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
@@ -267,7 +267,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Percent sensor](images/native-gasdeck-rx-method-2.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = % sensor / % sensor**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = % sensor / % sensor**.
 
 </details>
 
@@ -276,7 +276,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Voltage estimate](images/native-gasdeck-rx-method-3.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Voltage estimate / Voltage estimate**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Voltage estimate / Voltage estimate**.
 
 </details>
 
@@ -285,7 +285,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![RX1 consumed mAh / RX2 voltage estimate](images/native-gasdeck-rx-mixed.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Voltage estimate**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Voltage estimate**.
 
 </details>
 
@@ -296,7 +296,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Fahrenheit temperature labels](images/native-gasdeck-fahrenheit.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**; **Temperature unit = Fahrenheit**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Temperature unit = Fahrenheit**.
 
 </details>
 
@@ -307,7 +307,7 @@ Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count
 
 ![Radio theme](images/native-gasdeck-radio-theme.png)
 
-Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**; **Background = Radio theme**.
+**Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Background = Radio theme**.
 
 </details>
 
@@ -316,7 +316,7 @@ Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 
 
 ![Custom background/accent](images/native-gasdeck-custom-theme.png)
 
-Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**; **Background = Custom**.
+**Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Background = Custom**.
 
 </details>
 
@@ -327,7 +327,7 @@ Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 
 
 ![Three independent RF displays](images/native-gasdeck-rf-three.png)
 
-Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**; **RF displays = 3**.
+**Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **RF displays = 3**.
 
 </details>
 
@@ -338,13 +338,15 @@ Settings: **Display style = Deck**; **Image source = Hidden**; **Engine count = 
 
 ![Configured engine sources unavailable](images/native-gasdeck-missing-telemetry.png)
 
-Settings: **Display style = Digital**; **Image source = Hidden**; **Engine count = 1**; **RPM displays = 1**; **Temp displays = 2**; **RPM style = Retro LCD**; **Tank value from = Integrate flow**; **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh**.
 
 </details>
 
 ## Other choices and source dependencies
 
 This gallery covers the distinct display choices, rather than every combination of arbitrary colors, sensor names and readings. **Radio theme / Black / Custom**, an accent color and optional font can be set independently. Leave Font file (**Advanced settings**) blank for native ETHOS fonts. Full screen means the radio’s complete LCD, including at a lower resolution.
+
+[Smart Fuel](Configuration.md#smart-fuel) requires separate voltage, current and consumption for each LiPo. New setups start with Voltage estimate and Integrate flow. Each temperature probe has its own pair of limits.
 
 Each RX battery has **LiPo / LiFe**, its own cell count and method. Fuel methods are **Capacity - consumed / Integrate flow / Remaining volume / Remaining percent**. Match **ml or L** volume and **ml/min, L/min or ml/s** flow inputs to the actual source; the display uses ml and ml/min. RF has 1–3 actual sources. RPM/temperature limits, reserve, alerts and flight logging are covered in the configuration guide.
 

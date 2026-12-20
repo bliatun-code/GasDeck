@@ -4,39 +4,15 @@
 
 [Startside](../README.md) | [English](Configuration.md) | [Installasjon](GasDeck.md)
 
-Last ned den navngitte GasDeck-ZIP-pakken fra [release-siden](https://github.com/bliatun-code/GasDeck/releases/latest).
-Samme ZIP brukes til begge installasjonsmåtene:
+## Installasjon og oppgradering
 
-- **FrSky Suite:** Koble til radioen, åpne **Lua library**, velg **Install Lua scripts**, velg ZIP-filen og trykk **Install scripts**.
-- **Manuelt:** Pakk ut ZIP-filen, opprett `/scripts/GasDeck/` på radioens skriptdisk og kopier alle de seks utpakkede filene dit. `main.lua` laster bare `deck.lua`; begge filene må være med.
+**Ta først kopi av SD-kortet og modellene i ETHOS.** Ta med hele `/scripts/`, også løse `.cfg`- og `.dat`-filer med innstillinger, kildevalg og flytellere. Behold widgeten på modellen. Tidligere metodevalg og kilder beholdes. Eldre utgaver kan avvise nye innstillinger. Ved tilbakeføring gjenoppretter du modeller og skript fra samme kopi.
 
-Start ETHOS på nytt etter installasjonen. Ved første installasjon velger du
-**GasDeck** i et fullskjerms widgetfelt. Åpne **Configure widget** fra widgetmenyen
-og kontroller versjonen øverst. Suite viser denne versjonen som **26.11.3**.
-Hvis installasjonen ikke vises oppdatert i Suite, gå ut av og inn i **Lua library**.
-Viser widgeten fortsatt en eldre versjon etter omstart, koble til radioen igjen,
-fjern bare `/scripts/GasDeck/main.luac` og start ETHOS på nytt.
-Ta sikkerhetskopi av modellen før oppdatering. Behold widgeten som er satt opp og cfg/dat-filene;
-lagrede innstillinger, kildevalg og flytellere beholdes.
+1. Last ned [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip). Åpne **FrSky Suite → Lua library → Install Lua Scripts**, velg ZIP-filen og trykk **Install scripts**. Ved manuell installasjon kopierer du alle seks utpakkede filer til `/scripts/GasDeck/`.
+2. Start ETHOS på nytt og velg GasDeck i et felt som dekker hele skjermen. Åpne **Configure widget** og kontroller **2026.12-v1** øverst. Suite viser **26.12.1**. Hvis widgeten fortsatt viser feil versjon, fjern bare `/scripts/GasDeck/main.luac` og start på nytt.
+3. Slå av **Synthetic preview** for ekte telemetri. **Full screen required** betyr at du må velge et fullskjermsfelt. Ved **Screen size unavailable** prøver appen å lese skjermmålene igjen.
 
-**Fullskjerm:** Widgetfeltet må fylle hele LCD-flaten på radioen. Dette gjelder også radioer med lavere oppløsning. Et delt felt viser **Full screen required**; velg et fullskjermsfelt for å få instrumentene tilbake. **Screen size unavailable** betyr at skjermmål ikke kunne leses; appen prøver automatisk på nytt. Valgte kilder og innstillinger beholdes.
-
-Se [oppgradering og tilbakeføring](GasDeck.md#upgrading-and-rollback) før du går tilbake til en eldre utgave.
-
-Denne gjennomgangen bruker TD SR18 med to RX-batterier og AES II med én RPM- og
-én temperaturvisning. Følg **Configure widget** fra toppen og ned.
-Sensornavn kan endres i ETHOS; velg kilden med riktig måling og enhet.
-Menybildene viser simulatorens felt uten tilkoblet TD SR18/AES II.
-Tabellene angir sensornavnene du skal velge på din radio.
-Visningseksemplene bruker eksempelverdier. Det nye [visningsgalleriet](Visningsgalleri-norsk.md) utvider dette med en 120 cc tosylindret motor (én RPM og to CHT-prober) og et firemotors B-24-eksempel. Grunnoppsettet her med én probe er fortsatt gyldig.
-Felt som ikke brukes av valgt metode er grå og inaktive.
-ETHOS' kildevelger kan også vise andre sensortyper; kontroller enheten før du velger.
-
-Åpne widgetmenyen og velg **Configure widget**.
-Etter side- eller modellbytte kan første trykk velge widgeten og neste åpne
-menyen. Se [Home-meny og navigasjon](#home-meny-og-navigasjon) for Diagnostics og RTN.
-
-Eldre bilder av widgetmenyen og Appearance er fortsatt feltreferanser. De nye Sensor setup-bildene viser dagens konfigurasjonsrekkefølge.
+Eksemplet bruker TD SR18 med to RX-batterier og AES II med én RPM- og én temperaturvisning. Bildene viser illustrerende målinger i simulatoren. Eldre bilder kan ha andre feltnavn og en annen plassering. Kontroller kildenavn og enheter på din radio. Se også [Home-meny og navigasjon](#home-meny-og-navigasjon).
 
 <table>
 <tr>
@@ -51,24 +27,22 @@ Eldre bilder av widgetmenyen og Appearance er fortsatt feltreferanser. De nye Se
 
 ## Sensor setup
 
-Oppdag modellens sensorer i **ETHOS → Telemetry** først. Åpne **Configure widget → Sensor setup**.
+Søk opp modellens sensorer i **ETHOS → Telemetry**. Åpne **Configure widget → Sensor setup**. Oppsummeringen viser manglende, frakoblede, utdaterte eller uforenlige målinger for aktive felt. På ETHOS 1.6.8 bruker du de vanlige kildefeltene manuelt.
 
-1. Trykk **Suggest sensors**. Forslagene bruker målingstype, enhet og sensornavn.
-2. Se gjennom listen. Velg sensor der flere passer; la ubrukte felt stå tomme.
-3. Trykk **Apply...**, kontroller bekreftelsen og velg **Use suggestions**. **Cancel** lagrer ingenting.
+- **Suggest sensors** hjelper deg å fylle tomme felt. Kontroller navn og enhet for hvert treff. Eksisterende kilder som finnes i listen beholdes selv om de er midlertidig frakoblet. Du velger selv erstatning for en kilde som er borte. **Apply... → Use suggestions** kan også foreslå Voltage estimate for batterier uten egen forbruksmåling eller Integrate flow ved nytt valg av flowmåler.
+- **Remap sensors** lar deg endre eksisterende koblinger, også etter nytt sensorsøk i ETHOS. Batteri- og tankmetodene beholdes. Sjekk hver rad selv om det står **0 suggested**. Velg en sensor, behold valget med **Keep** eller fjern koblingen med **Remove link**. Du kan bytte om to sensorer i samme operasjon. Trykk **Apply...**, kontroller antall endringer og bekreft med **Apply changes**.
+- **Cancel** avbryter uten å lagre. **Clear** forkaster forslaget. Kontroller målingene etter lagring. Sjekk brytere, gass og individuelle RX-kilder for strøm og mAh manuelt. Ny batterikilde gir ny kontroll. Bytte av kilde for integrert flow krever ny bekreftelse av tankmengden.
 
-Tilgjengelige kildevalg beholdes, også når sensoren midlertidig er frakoblet. En manglende kilde erstattes bare når du selv velger en erstatning. **Clear** forkaster forslagene. De vanlige kildefeltene kan fortsatt brukes.
+![Gjennomgang av koblinger med Remap sensors](images/sensor-remap.png)
 
-Med to RX-spenninger og én felles forbrukssensor foreslår bekreftelsen **Voltage estimate** for hvert batteri som mangler egen forbrukskilde. Total strøm og forbruk forblir felles. En ny **AES flow**-kilde foreslår **Integrate flow**; kontroller tankvolum og bruk **Refuel...** før flyging. Maksimums- og gjennomsnittsflow tas ikke med.
-
-Sensor setup oppretter ikke beregnede sensorer. Mangler consumed mAh, opprett en forbrukssensor fra strøm i ETHOS og kjør **Suggest sensors** på nytt. Kontroller batteriinnstillinger og telemetri før flyging.
+**Gjenoppretting av kilder.** Med én GasDeck-widget på modellen lagres en egen kopi av kildevalgene. Hvis widgeten åpner med tom kildeliste og finner en passende kopi, bruker du **Source backup → Review... → Restore** før du redigerer. Bare bekreftede treff hentes tilbake. Sjekk alle felt og velg eventuelle manglende kilder manuelt. Dette gjenoppretter bare kildevalg. Bruk Remap sensors for å endre eksisterende koblinger.
 
 <table>
 <tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck konfigurasjon og versjon"><br><b>Åpne Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Sensorforslag"><br><b>Finn passende sensorer</b></td></tr>
 <tr><td><img src="images/sensor-setup-choices.png" alt="Valg mellom passende radiosignalkilder"><br><b>Velg mellom flere treff</b></td><td><img src="images/sensor-setup-confirm.png" alt="Bekreftelse før lagring"><br><b>Bekreft før lagring</b></td></tr>
 </table>
 
-Menybildene viser GasDeck 2026.11-v2 i ETHOS 26.2.0 RC2-simulatoren for X20RS med eksempelsensorer. Navn og antall treff avhenger av modellen din.
+De fire eldre eksemplene viser Suggest sensors. Navn og antall treff avhenger av modellen.
 
 ## 1. Appearance
 
@@ -79,36 +53,57 @@ Menybildene viser GasDeck 2026.11-v2 i ETHOS 26.2.0 RC2-simulatoren for X20RS me
 </tr>
 </table>
 
-Velg **Display style = Deck** for de stående batteriene og den kjente instrumenteringen. **Digital** gir en alternativ instrumentvisning med **Instrument focus: Engine**. Fokuslinjen er informasjon om denne visningen. Deck er standard for nye modeller og innstillinger fra utgaver før Digital. Tidligere lagrede Deck/Digital-valg beholdes.
+**Deck** samler drivstoff, reserve og flow ved siden av egne RX-søyler med motorinstrumentene under. **Digital** plasserer motorinstrumentene over tank og batterier. Begge bruker samme kilder og beregninger. **Image source** har valgene Selected model, Image file og Hidden. Bare Hidden gir bildeflaten til instrumentene. Inaktive felt beholder verdiene.
 
-**Image source** er et eget valg i begge stiler: **Selected model**, **Image file** eller **Hidden**. Med Hidden brukes bildeplassen til større målinger. I Deck beholder et valgt modellbilde den kjente sammensetningen. En bildefeil beholder bildeplassen og viser feilen; manglende telemetri flytter heller ikke instrumentene.
-
-Stil- og bildevalg endrer ikke beregningsmetoder, telemetrikilder, enheter, varsler, godkjenning eller flylogg. Grå felt beholder sine lagrede verdier.
-
-Angi motorens **Engine brand**, **Displacement** og **Engine count**.
+Oppgi **Engine brand**, **Displacement** og **Engine count**.
 For dette eksemplet med én motor velger du **Engine count = 1**.
 Behold **Image source = Selected model** for å bruke bildet til den aktive ETHOS-modellen.
 La **Font file** (Advanced settings) stå tomt for radioens innebygde fonter.
 
 ## 2. RX battery 1, deretter RX battery 2
 
-Sett **Chemistry** og **Cells** riktig for hvert batteri.
+Legg inn **Chemistry**, **Cells** og **Capacity** for hvert tilkoblet batteri. Alle tre står tomme ved nytt oppsett. **SET PACK** betyr at batteridata mangler. Nye oppsett bruker Voltage estimate for begge batterier. Tidligere valg beholdes.
 
 | Felt | RX battery 1 | RX battery 2 |
 | --- | --- | --- |
 | Remaining from | Voltage estimate | Voltage estimate |
 | Voltage source | RxBatt1 — V | RxBatt2 — V |
 
-Med denne metoden estimeres gjenværende kapasitet fra spenning, batteritype og
-celletall. Verdien er omtrentlig, særlig for LiFe. Menyen for det aktuelle RX-batteriet
-viser **Remaining % is a voltage estimate.** Hovedvisningen viser prosenten uten
-EST-merking.
-**Capacity**, **Consumed mAh** og **Percent source** er inaktive med denne metoden.
-Samlet **RxCurrent** velges i neste avsnitt.
+Voltage estimate bruker spenning, kjemi og celletall. Resultatet er omtrentlig, særlig for LiFe. Se etter EST eller VOLT ESTIMATE. Legg felles RxCurrent i RX / ignition.
 
 ![RX battery 1 med Voltage estimate](images/gasdeck-setup-rx1.png)
 
 ![RX battery 2 med Voltage estimate](images/gasdeck-setup-rx2.png)
+
+### Smart Fuel
+
+Velg **Remaining from → Smart Fuel** for et LiPo-batteri med direkte måling av pakkespenning, egen strøm (A) og eget forbruk (mAh). Velg alle tre telemetrikildene i **RX battery 1** eller **RX battery 2**. En regulert BEC-utgang skjuler batteriets spenning. Felles målinger hører til i RX TOTAL. Har du bare felles strøm og forbruk, beholder du **Voltage estimate** på begge batterier.
+
+1. Legg inn riktige batteridata. Kontroller at **Ignition status** viser OFF. Hold strømforbruket lavt og variasjonen i hele pakkespenningen innenfor 0,2 V i 10 sekunder. **CHECKING PACK** teller ned. For 3300 mAh er hvilestrømgrensen 0,495 A.
+2. GasDeck sammenligner anslaget fra hvilespenningen med kapasitet minus målt forbruk og bruker den laveste verdien. Et batteri på 3300 mAh med 60 % anslått lading og 100 mAh på telleren starter på 1980 mAh. Når telleren viser 200 mAh, gjenstår 1880 mAh.
+3. Ved målt **0 mAh** ved tilkobling gjelder startvarslene nedenfor uansett avvik. Manglende måling teller aldri som null.
+
+| Hvis telleren allerede viser forbruk | Etter stabil måling |
+| --- | --- |
+| Avvik opptil 10 prosentpoeng | Automatisk anslag. |
+| Over 10 til og med 20 prosentpoeng | **SMART REVIEW**. Sjekk batteriet og telleren. Velg **Accept** for riktig batteri og bekreft anslaget hvis det stemmer. |
+| Over 20 prosentpoeng ved ny start | Det laveste anslaget brukes automatisk med samme startvarsler som ved null. Sjekk kildevalgene. En teller som går bakover har egen beskyttelse. |
+
+| Avrundet startnivå | Standardvisning og tiltak |
+| --- | --- |
+| Minst 70 % | Grønt uten startpip. |
+| 50 til 69 % | Gult **ACCEPT PACK**. Ett pip omtrent hvert femte sekund. Med tenningen av og lav strøm velger du **Accept RX1 battery...** eller **Accept RX2 battery...** og deretter **Confirm**. Indikatoren blir grønn og dette batteriets startpip stopper. Kapasitetsanslaget beholdes. |
+| Under 50 % | Rødt **LOW START**. Dobbeltpip omtrent hvert femte sekund. Batteriet kan ikke godkjennes for å stoppe pipingen. |
+
+![Smart Fuel med gul start på 60 % for RX1](images/smart-fuel-start.png)
+
+I **Alerts** under Advanced settings gjelder **Smart warning** (70 %) og **Smart critical** (50 %) begge batterier. Godkjenn hvert gule batteri for seg. Rødt har prioritet. Godkjenningen gjelder til ny kontroll og er sperret hvis nivået har falt under kritisk grense. Normalt forbruk ned gjennom varselgrensen starter ingen nye pip. Vanlig reservevarsel for RX er separat.
+
+#### Når målinger forsvinner
+
+- Hvis pakkespenningen er gyldig mens strøm eller mAh mangler, skjules kapasiteten. Når målingene er tilbake og telleren fortsetter fremover, fortsetter anslaget fra opprinnelig måling med registrert forbruk trukket fra. Korte bortfall av alle tre signalene kan også håndteres slik.
+- GasDeck kontrollerer batteriet på nytt etter 10 s uten spenning, omstart eller endret batterikilde eller metode. Kontrollen venter til tenningen er av. Etter registrert frakobling godtas én forsinket nullstilling innen tre sekunder fra første komplette måling i ro.
+- Går telleren bakover uten registrert frakobling, må du kontrollere **COUNTER RESET**. Over 20 prosentpoeng gir **SMART BLOCKED** og sperrer godkjenning. På bakken kontrollerer du mAh-kilden og batteriet. Koble fra og vent minst 10 s fra **NO VOLTAGE** før du kobler til igjen med tenningen av. Vent på ny kontroll i ro. Et batteribytte uten synlig signalbrudd kan gå ubemerket.
 
 ## 3. RX / ignition
 
@@ -153,14 +148,17 @@ Se [ETHOS' Consumption-sensorer](https://ethos-doc.frsky-rc.com/model-setup/tele
 
 **Temp 1** er første visningsfelt og kan vise AES-temperaturinngang 5.
 Velg den tilkoblede sensoren som viser en rimelig temperatur.
-Tilpass **RPM scale max**, **RPM red zone**, **Temp warning** og **Temp critical**
-til motoren under **Advanced settings**. Disse visningsgrensene styrer ikke motoren.
+Slå på **Advanced settings** og åpne Configure på nytt. Velg **RPM scale max** og **RPM red zone**. For sylinder og eksosrør setter du **Temp displays** til 2 og velger de to kildene. Angi **Temp 1 warning** og **Temp 1 critical** for sylinderen og egne grenser for Temp 2 på eksosrøret. Hvert av de fire feltene beholder grensene når det skjules. Eldre fellesgrenser brukes på alle feltene til du endrer dem.
+
+Angi varselgrense (30–300 °C) og kritisk grense (31–350 °C) i Celsius, også ved Fahrenheit-visning. Fargene i Deck, Digital og Flight log følger grensene til riktig måler. Innstillingene gir ingen ny lydalarm.
 
 ![Én RPM- og én temperaturvisning](images/gasdeck-setup-engine.png)
 
 ![Kildefelter for temperatur](images/gasdeck-setup-temperature.png)
 
 ## 5. Fuel / flowmeter
+
+Nye oppsett bruker Integrate flow med 500 ml tank, 500 ml påfylt og 20 % reserve. Tilpass verdiene til modellen.
 
 | Felt | Velg eller angi |
 | --- | --- |
@@ -181,25 +179,25 @@ med **Integrate flow**.
 
 ### Refuel og datagap
 
-Fyll tanken, sett **Refill amount** og velg **Refuel... > Confirm** i widgetmenyen
-eller drivstoffinnstillingene. Slå av **Synthetic preview** først.
+Sett **Refill amount** til samlet mengde i tanken etter fylling. Avslutt Synthetic preview og velg **Refuel... → Confirm** fra Home eller drivstoffinnstillingene. Med avslått modell husker GasDeck bekreftelsen og venter på første gyldige måling. Tidligere forbruk er ukjent. En aktiv, opptalt flyging sperrer Refuel. Bekreftelse under en pause avslutter økten. Sensorens egen teller forblir uendret.
 
-Bekreftelsen fungerer med en gang, også med avslått modell eller tenning ON.
-Er sensoren frakoblet, er bekreftelsen registrert selv om tankmåleren fortsatt er
-ukjent. Slå på modellen: estimatet vises når første gyldige flowavlesning kommer.
-Forbruk før denne avlesningen kan ikke gjenskapes.
+**Flow hold time** under Advanced settings gjelder bare Integrate flow. Velg 0 til 15 sekunder. Standard er **10 sekunder** fra siste ferske måling. Null slår av funksjonen. En gyldig måling på 0 ml/min stopper forbruket.
 
-Refuel sperres mens en telt flyging fortsatt pågår; dialogen forklarer årsaken.
-En pauset flyging avsluttes mens flytelleren og den kvalifiserte loggen beholdes.
-Etter at flowmålingen har startet, gjør et uobservert gap estimatet ukjent frem til
-ny bekreftet fylling. Bekreft faktisk fylling på nytt etter radio-/widgetomstart.
-Refuel nullstiller ikke AES eller andre telemetrisensorer.
+| Ved telemetribortfall | Dette skjer |
+| --- | --- |
+| **FLOW HOLD** | Tallet viser medgåtte sekunder. GasDeck bruker siste kalibrerte gjennomstrømning og beholder et aktivert reservevarsel. Ved 60 ml/min og 100 % kalibrering tilsvarer 3 sekunder 3 ml. Gassendringer kan gjøre anslaget unøyaktig. |
+| Ny måling innen grensen | Beregningen fortsetter automatisk. Ny gjennomstrømning gjelder fremover. |
+| **FLOW GAP** | Siste anslag fryses i grått. Restmengden er ukjent og reservevarslet stopper. Ny flowmåling kan vises separat. |
+
+![Beregnet drivstoffnivå ved kort bortfall](images/flow-hold.png)
+
+![Siste anslag etter tidsgrensen](images/flow-gap.png)
+
+Etter FLOW GAP, omstart, modellbytte eller endring av kilde for integrert flow kontrollerer du faktisk mengde på bakken med tenningen av. Angi Refill amount og bekreft Refuel på nytt. **Flight log** viser antall korte avbrudd og tidspunktet for det første. Et lengre avbrudd har prioritet.
 
 ## 6. Alerts
 
-Velg **Low fuel alert** og **Low RX alert**. Under **Advanced settings** setter du ønsket
-**Repeat interval**. **Alert RX estimate** (Advanced settings) er normalt av; slå det på bevisst for dette oppsettet med
-spenningsestimat. Drivstoffvarsler følger **Reserve / warning**; RX-varsler bruker 30 %.
+**Low fuel alert** følger **Reserve / warning**. **Low RX alert** gjelder ved 30 % eller mindre. For Voltage estimate og Smart Fuel må du også aktivere **Alert RX estimate** i Advanced settings. Dette valget er normalt av. Startpipene for Smart Fuel har egen rytme. **Repeat interval** gjelder vanlige reservevarsler.
 
 For talevarsler velger du **Audio folder**, **Fuel WAV** og **RX battery WAV** under **Advanced settings**.
 Ingen lyder følger pakken. Manglende eller ugyldig fil gir tone.
@@ -257,6 +255,7 @@ kontroller at drivstoffmengden tilsvarer **Refill amount** når gyldig flow er t
 
 | Remaining from | Nødvendig måling | Bruk |
 | --- | --- | --- |
+| [Smart Fuel](#smart-fuel) | LiPo, direkte batterispenning, egen strøm og mAh | Startanslag med videre forbruk trukket fra |
 | Voltage estimate | Pakkespenning i V; riktig batteritype/celletall | Omtrentlig kapasitet fra spenning |
 | Consumed mAh | Individuelt brukt mAh; riktig Capacity | Gjenværende kapasitet fra pakkens forbruk |
 | Percent sensor | Individuell gjenværende kapasitet i % | Bruker oppgitt prosent |
@@ -275,14 +274,9 @@ se hvordan en valgt %-sensor er beregnet. Endring av
 **Range** på en rå spenningssensor alene gjør ikke avlesningen i V til gyldig prosent.
 Se [ETHOS' Percent-sensorer](https://ethos-doc.frsky-rc.com/model-setup/telemetry/#percent-sensor).
 
-Ved uventet nullstilling av individuell forbruksteller: kontroller faktisk lading
-og mAh-avlesningene. Slå av preview, bekreft gyldig tenning OFF og velg
-**Accept RX batteries... > Confirm**. Det aksepterer begge avlesningene uten å
-nullstille sensorene, sette kapasitet til 100 %, endre flytelleren eller fylle tanken.
-Manglende eller ugyldige målinger forblir ukjente.
+For **Consumed mAh** må du sjekke lading og måler hvis telleren nullstilles uventet. Med forhåndsvisning av og bekreftet tenning OFF velger du **Accept RX batteries... → Confirm**. Hvis én pakke bruker Smart Fuel, navngir menyen det andre batteriet separat. Sensorer, drivstoff og flyteller påvirkes ikke.
 
-Batterifarger: grønn >40 %, gul ≤40 %, oransje ≤35 %, rød ≤30 %.
-Ukjent viser en nøytral tom måler med **--%**. Spenningsverdiene er nøytrale.
+Vanlige RX-farger er grønt over 40 %, gult ved 36–40 %, oransje ved 31–35 % og rødt ved 30 % eller mindre. Startfargene i Smart Fuel kan overstyre disse over 30 %. Manglende målinger vises med streker.
 
 ### Andre drivstoffmetoder og enheter
 
@@ -370,13 +364,13 @@ kildene hvis du kopierer en modell.
 
 ### Home-meny og navigasjon
 
-Home-menyen ved korttrykk har fem valg som vises uten scrolling:
+Åpne **Home** med et kort trykk. Batterivalgene tilpasses metodene du bruker.
 
 | Menyvalg | Resultat |
 | --- | --- |
 | Flight log / Dashboard | Bytter mellom hovedvisning og flylogg. |
 | Refuel... | Bekrefter fylt drivstoffmengde for et estimat som widgeten beregner. |
-| Accept RX batteries... | Gjennomgår uventet reset av forbruksteller; krever gyldig tenning OFF. |
+| Accept RX batteries... eller Accept RX1 / RX2 battery... | Sjekk teller eller godkjenn gul Smart Fuel-start for angitt batteri. |
 | Configure widget | Åpner gruppene ovenfor, inkludert Reset live peaks i Flight session. |
 | Configure screens | Åpner ETHOS' skjermkonfigurasjon. |
 
@@ -404,7 +398,7 @@ fortsetter hele tiden.
 | Widget mangler | scripts/GasDeck/main.lua, omstart og Lua-feil under Info |
 | Tom RX-måler | Valgt metode/kilde, batteritype/celletall eller Capacity, preview Off |
 | Ukjent fuel etter Refuel uten telemetri | Bekreftelsen er registrert; slå på modellen og vent på gyldig valgt drivstoffmåling |
-| Ukjent fuel etter flowgap | Tapt forbruk kan ikke gjenskapes; bekreft faktisk ny fylling |
+| FLOW GAP | Kontroller mengden på bakken og bekreft Refuel. Se [datagap](#refuel-og-datagap). |
 | Ingen flytelling | Enable log, tenning, gassverdier og kvalifiseringskrav; diagnose |
 | Tenning OFF avslutter ikke flygingen | Kontroller at valgt tenningskilde gir gyldig OFF; ukjent status pauser bare |
 | Bilde mangler | Modellsti; BMP fra Suite Image manager eller RGB/RGBA 8-bit PNG |

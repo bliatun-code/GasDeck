@@ -109,7 +109,7 @@ local function sensorInfo(source)
 end
 
 local function same(a,b)
-    return a and b and a.member==b.member and a.options==b.options and a.name==b.name and a.unit==b.unit
+    return a and b and a.member==b.member and a.options==b.options and a.name==b.name and a.unit==b.unit and a.category==b.category
 end
 
 local function catalog()
@@ -238,9 +238,95 @@ end
 
 -- All controls are native widget form controls. The draft lives only as long
 -- as this form generation, and no field is written until the dialog confirms.
-function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumptionHint, reviewHint, methods)
+-- A snapshot on opening Configure. No background catalog queries or changes
+-- to suggested sources. Optional roles are checked only when assigned.
+local function diagnosis(owner,rows,sourceFor)
+    local cfg=owner.cfg or owner
+    local count,first,hint,issues=0,nil,nil,{}
+    local function problem(label,reason)
+        count=count+1;issues[label]=reason
+        if not first then first=label.." - "..reason end
+    end
+    local function inspect(key,label,role,required)
+        local s=sourceFor(key)
+        if not s then
+            if required then
+                problem(label,"missing")
+                if role=="used" or role=="rxused" then hint=true end
+            end
+            return
+        end
+        local info=sensorInfo(s)
+        if not info then problem(label,"unavailable");return end
+        local smart=cfg.batteryMethod==4 and (role=="pack" or role=="used" or role=="current")
+            or cfg.fuelMethod and key:match("^rx[12]") and cfg[key:sub(1,3).."Method"]==4
+        if info.category~=CATEGORY_TELEMETRY_SENSOR then
+            if smart then problem(label,"telemetry required") end
+            return
+        end
+        local allowed=roleUnits[role]
+        if cfg.fuelMethod and (role=="volume" or role=="flow" or role=="temperature") then
+            -- GasDeck accepts explicit flow/volume overrides as well as
+            -- automatic engineering units. Match its actual input rules.
+            local ok,unit=pcall(function() return s:stringUnit() end)
+            unit=ok and type(unit)=="string" and unit:lower():gsub("%s","") or ""
+            local valid
+            if role=="volume" then valid=cfg.volumeUnit~=1 or unit=="l" or unit=="ml" or unit=="litre"
+            elseif role=="flow" then valid=cfg.flowUnit~=1 or unit=="ml/min" or unit=="ml/m" or unit=="ml/minute"
+                or unit=="l/m" or unit=="l/min" or unit=="ml/s"
+            else
+                unit=unit:gsub("[^a-z]","")
+                valid=unit=="c" or unit=="f" or unit=="celsius" or unit=="fahrenheit"
+            end
+            if not valid then problem(label,"wrong unit");return end
+        elseif allowed and #allowed>0 and not (not smart and not cfg.modelType and info.unit==UNIT_NONE and role~="rf" and role~="percent") then
+            local found=false
+            for _,unit in ipairs(allowed) do if info.unit==unit then found=true;break end end
+            if not found then problem(label,"wrong unit");return end
+        end
+        local ok,on=pcall(function() return s:state() end)
+        if not ok or on==false then problem(label,"offline");return end
+        local valid,age=pcall(function() return s:age() end)
+        if smart and (not valid or type(age)~="number" or age~=age) or
+            valid and type(age)=="number" and (age<0 or age>(cfg.freshSeconds or 3)*1000) then problem(label,"stale") end
+    end
+    if cfg.fuelMethod then
+        if cfg.fuelMethod~=2 then
+            inspect(cfg.fuelMethod==1 and "fuelUsedSource" or "fuelRemainingSource","Fuel",cfg.fuelMethod==4 and "percent" or "volume",true)
+        end
+        for i=1,2 do
+            local prefix="rx"..i
+            local method=cfg[prefix.."Method"]
+            if method==4 then
+                inspect(prefix.."CurrentSource","RX"..i.." current","rxcurrent",true)
+                inspect(prefix.."UsedSource","RX"..i.." mAh","rxused",true)
+            elseif method==1 then inspect(prefix.."UsedSource","RX"..i.." mAh","used",true)
+            elseif method==2 then inspect(prefix.."PercentSource","RX"..i.." %","percent",true) end
+        end
+    elseif cfg.batteryMethod==2 and cfg.modelType~=1 then inspect("percentSource","Battery %","percent",true) end
+    for _,row in ipairs(rows) do
+        local role=row.role
+        local active=not row.enabled or row.enabled()
+        if role=="used" and cfg.batteryMethod~=1 and cfg.batteryMethod~=4 and not sourceFor(row.key) then active=false end
+        if role=="rpm" and cfg.rpmMode==2 and not cfg.logEnabled then active=false end
+        if row.key=="bottomSource" and cfg.deckMode==8 then active=false end
+        if role=="airspeed" and not cfg.showAirspeed or role=="groundspeed" and not cfg.showGroundspeed then active=false end
+        if active then
+            local need=role=="pack" or role=="altitude" or role=="vario" or role=="used" and (cfg.batteryMethod==1 or cfg.batteryMethod==4)
+                or role=="flow" and cfg.fuelMethod==2 or role=="temperature" or role=="rpm" and (cfg.fuelMethod or cfg.rpmMode==1 and (cfg.deckMode==2 or cfg.deckMode==6 or cfg.deckMode==7))
+                or role=="current" and (cfg.batteryMethod==4 or not cfg.modelType or not sourceFor("motorSource"))
+                or cfg.fuelMethod and (role=="rx1" or role=="rx2")
+                or role=="airspeed" or role=="groundspeed" or cfg.deckMode==1 and row.key=="bottomSource"
+            inspect(row.key,row.label,row.key=="bottomSource" and "custom" or role,need)
+        end
+    end
+    return first and ("Check "..count.." | "..first) or "Find sensors for empty fields.",hint,issues
+end
+units({"percent"},UNIT_PERCENT)
+function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumptionHint, reviewHint, methods, reserved)
     if type(system.getSources)~="function" or CATEGORY_TELEMETRY_SENSOR==nil then return end
     local draft,picks,fields,status,hint,pending,states
+    local remap,original,feedback
     local function sourceState(source,byMember)
         if not source then return end
         local info=sensorInfo(source)
@@ -252,33 +338,51 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         if not byMember or (known and known.name==info.name) then return info.name,info end
         return "Unavailable",nil
     end
-    local function stateFor(byMember)
+    -- Keep the current links until the entire plan has been checked. During a
+    -- remap, two mapped sensors may have swapped slots after ETHOS discovery.
+    local function stateFor(byMember,editing,release)
         local snapshot,used={},{}
+        if byMember and reserved then
+            for _,key in ipairs(reserved) do
+                local info=sensorInfo(sourceFor(key))
+                if info and info.category==CATEGORY_TELEMETRY_SENSOR then used[info.member]=true end
+            end
+        end
         for i,row in ipairs(rows) do
             local source=sourceFor(row.key)
             local label,info=sourceState(source,byMember)
-            snapshot[i]={source=source,label=label,replaceable=source~=nil and info==nil}
-            if info and info.category==CATEGORY_TELEMETRY_SENSOR then
-                used[info.member]=true
+            local occupied=info or (byMember and sensorInfo(source))
+            local member=occupied and occupied.category==CATEGORY_TELEMETRY_SENSOR and occupied.member
+            local telemetry=info and info.category==CATEGORY_TELEMETRY_SENSOR
+            local editable=editing and (not info or telemetry) and (not row.enabled or row.enabled())
+            snapshot[i]={source=source,label=label,replaceable=source~=nil and info==nil,info=info,editable=editable,member=member}
+            if member and not editable and (telemetry or editing or release) and not (release and release[i]) then
+                used[member]=true
             end
         end
         return snapshot,used
     end
     local function setStatus(message)
         if current() and status and type(status.value)=="function" then status:value(message) end
+        if current() and feedback and type(feedback.value)=="function" then feedback:value(message) end
     end
     local function refresh()
         if not current() then return end
         for i,row in ipairs(rows) do
             local candidates=draft and draft[i]
             local enabled=candidates~=nil
-            local label=states[i].label
-            if enabled then label=label and "Keep unavailable" or "Choose / leave empty" end
+            local label=states[i].notice or states[i].label
+            if enabled then
+                if not label then label="Choose / leave empty"
+                elseif states[i].replaceable then label="Keep unavailable"
+                else label="Keep: "..label end
+            end
             local choices={{label or "---",0}}
             if enabled then
                 for index,candidate in ipairs(candidates) do
                     choices[#choices+1]={candidate.label or candidate.name,index}
                 end
+                if remap and states[i].source then choices[#choices+1]={"Remove link",#candidates+1} end
             end
             local field=fields[i]
             if field then
@@ -288,17 +392,20 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         end
     end
     local function clear(message)
-        draft,picks,pending=nil,nil,nil
+        draft,picks,pending,remap,original=nil,nil,nil,nil,nil
         refresh()
         setStatus(message)
+        if current() and hint and type(hint.value)=="function" then hint:value("Review choices before applying.") end
     end
-    local function scan()
+    local function scan(editing)
         if not current() then return end
+        pending=nil
         local sensors,byMember,byUnit=catalog()
         if not current() then return end
         if not sensors then clear("Sensor list unavailable. Use the source fields.");return end
+        remap,original=editing,editing and byMember or nil
         local used
-        states,used=stateFor(byMember)
+        states,used=stateFor(byMember,editing)
         draft,picks={},{}
         local ready,manual=0,0
         local found,missingConsumption,tooMany={},false,false
@@ -306,7 +413,7 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         for i,row in ipairs(rows) do
             local state,role=states[i],row.role
             if state.source and not state.replaceable then found[role]=true end
-            if (not state.source or state.replaceable) and (not row.enabled or row.enabled()) then
+            if state.editable or (not state.source or state.replaceable) and (not row.enabled or row.enabled()) then
                 local result=matches[role]
                 if not result then
                     local candidates={}
@@ -339,25 +446,50 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
                 end
                 local candidates=result.candidates
                 if #candidates>16 then
-                    state.label="Use source field"
+                    if state.editable and state.source then draft[i]={} else state.notice="Use source field" end
                     tooMany=true
-                elseif #candidates>0 then
-                    found[role]=true
+                elseif #candidates>0 or (state.editable and state.source) then
+                    if #candidates>0 then found[role]=true end
                     draft[i]=candidates
-                    if #candidates==1 and not state.replaceable and not result.unitOnly
+                    local keep=state.replaceable and not remap
+                    if remap and state.info then
+                        -- Keep offline sensors and derived options by default.
+                        local ok,online=pcall(function() return state.source:state() end)
+                        keep=not ok or online~=true or (state.info.options or 0)~=0 or same(state.info,candidates[1])
+                    end
+                    if #candidates==1 and not keep and not result.unitOnly
                         and not manualOnly(row,candidates[1]) and not (row.choose and row.choose()) then
                         picks[i]=1
                         ready=ready+1
-                    else manual=manual+1 end
+                    elseif #candidates>0 then manual=manual+1 end
                 elseif role=="used" or role=="rxused" then missingConsumption=true end
             end
         end
+        if remap then
+            -- Drop suggestions that reuse kept links, including chains. Leave swaps intact.
+            local changed
+            repeat
+                changed=false
+                for i,state in ipairs(states) do
+                    if not picks[i] and state.member then used[state.member]=true end
+                end
+                for i,pick in pairs(picks) do
+                    if used[draft[i][pick].member] then
+                        picks[i]=nil
+                        ready=ready-1
+                        changed=true
+                    end
+                end
+            until not changed
+        end
         refresh()
         setStatus(tooMany and "Large list: use the regular fields where indicated."
-            or ready+manual==0 and "No new sensor suggestions."
+            or remap and string.format("Remap: %d suggested. Review each link.",ready)
+            or ready+manual==0 and "No new matches. Try Remap sensors."
             or string.format("%d suggested, %d need a choice.",ready,manual))
         if current() and hint and type(hint.value)=="function" then
-            hint:value(missingConsumption and (found.pack or found.rx1 or found.rx2)
+            hint:value(remap and "Choose a sensor, Keep or Remove link. Apply to save."
+                or missingConsumption and (found.pack or found.rx1 or found.rx2)
                 and (found.current or found.rxcurrent) and consumptionHint
                 or (reviewHint and reviewHint(found)) or "Review choices before applying.")
         end
@@ -367,7 +499,7 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         if draft then
             for i,row in ipairs(rows) do
                 local candidate=draft[i] and draft[i][picks[i] or 0]
-                if candidate then
+                if candidate or (draft[i] and remap and states[i].source and picks[i]==#draft[i]+1) then
                     selections[#selections+1]={row=row,index=i,sensor=candidate,previous=states[i].source}
                 end
             end
@@ -375,7 +507,7 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         return selections
     end
     local function methodPlan(changes,snapshot)
-        if not methods then return {},nil end
+        if not methods or remap then return {},nil end
         local sources={}
         for i,row in ipairs(rows) do
             if not snapshot[i].replaceable then sources[row.key]=snapshot[i].source end
@@ -387,38 +519,70 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
         if not current() then return end
         local selections=selected()
         if not draft then setStatus("Find or choose sensors first.");return end
-        local proposed={}
-        for _,selection in ipairs(selections) do proposed[selection.row.key]=selection.sensor.source end
+        local proposed,release,seen={},{},{}
+        local added,replaced,removed=0,0,0
+        for _,selection in ipairs(selections) do
+            local sensor=selection.sensor
+            release[selection.index]=true
+            if sensor then
+                if seen[sensor.member] then setStatus("Choose different sources for each field.");return end
+                seen[sensor.member]=true
+                proposed[selection.row.key]=sensor.source
+                if selection.previous then replaced=replaced+1 else added=added+1 end
+            else
+                proposed[selection.row.key]=false
+                removed=removed+1
+            end
+        end
+        if remap then
+            for i,state in ipairs(states) do
+                if not release[i] and state.member and seen[state.member] then
+                    setStatus("Already linked to "..rows[i].label..". Choose another source.")
+                    return
+                end
+            end
+        end
         local updates,methodMessage=methodPlan(proposed,states)
         local originals,methodCount={},0
         for key in pairs(updates) do originals[key]=owner[key];methodCount=methodCount+1 end
-        if #selections==0 and methodCount==0 then setStatus("Find or choose sensors first.");return end
-        local seen={}
-        for _,selection in ipairs(selections) do
-            local member=selection.sensor.member
-            if seen[member] then setStatus("Choose different sources for each field.");return end
-            seen[member]=true
+        if #selections==0 and methodCount==0 then
+            setStatus(remap and "No changes selected. Choose a sensor or Remove link." or "Find or choose sensors first.")
+            return
         end
+        local message=remap and string.format("Add %d, replace %d, remove %d. Only this widget's sensor links will change.",added,replaced,removed)
+            or string.format("Save %d selected sources. %s",#selections,methodMessage
+                or "Unavailable sources are replaced only if you chose a replacement.")
+        local token={}
         pending=selections
-        FormLifecycle.openDialog({title="Use sensor suggestions?",message=string.format(
-            "Save %d selected sources. %s",#selections,methodMessage
-                or "Unavailable sources are replaced only if you chose a replacement."),
-            buttons={{label="Cancel",action=function() pending=nil;return true end},
-                {label="Use suggestions",action=function()
-                    if not current() or not pending then return true end
+        pending.token=token
+        FormLifecycle.openDialog({title=remap and "Remap sensors?" or "Use sensor suggestions?",message=message,
+            buttons={{label="Cancel",action=function() if pending and pending.token==token then pending=nil end;return true end},
+                {label=remap and "Apply changes" or "Use suggestions",action=function()
+                    if not current() or not pending or pending.token~=token then return true end
                     local selections=pending
                     pending=nil
                     local sensors,byMember=catalog()
-                    if not sensors or not current() then return true end
-                    local latest,used=stateFor(byMember)
+                    if not current() then return true end
+                    if not sensors then clear("Sensor list unavailable. No changes.");return true end
+                    if remap then
+                        for id,info in pairs(original) do
+                            if not same(byMember[id],info) then clear("Sensor list changed. Remap again.");return true end
+                        end
+                        for id in pairs(byMember) do
+                            if not original[id] then clear("Sensor list changed. Remap again.");return true end
+                        end
+                    end
+                    local latest,used=stateFor(byMember,false,remap and release)
+                    if not current() then return true end
                     local changes={}
                     for _,selection in ipairs(selections) do
                         local state,row=latest[selection.index],selection.row
-                        local sensor=byMember[selection.sensor.member]
-                        if state.source==selection.previous and (not state.source or state.replaceable)
-                            and (not row.enabled or row.enabled()) and not used[selection.sensor.member]
-                            and same(sensor,selection.sensor) then
-                            changes[row.key]=sensor.source
+                        if state.source==selection.previous and (not state.source or state.replaceable or states[selection.index].editable)
+                            and (not row.enabled or row.enabled()) then
+                            if selection.sensor then
+                                local sensor=byMember[selection.sensor.member]
+                                if not used[selection.sensor.member] and same(sensor,selection.sensor) then changes[row.key]=sensor.source end
+                            elseif remap and state.source then changes[row.key]=false end
                         end
                     end
                     if current() then
@@ -432,16 +596,17 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
                         for key in pairs(nextUpdates) do if updates[key]==nil then validMethods=false end end
                         -- Existing sources used by a method proposal must also stay
                         -- identified and unchanged while the confirmation is open.
-                        if methodCount>0 then
+                        if methodCount>0 or remap then
                             for i,state in ipairs(states) do
-                                if state.source~=latest[i].source or state.label~=latest[i].label
-                                    or state.replaceable~=latest[i].replaceable then validMethods=false end
+                                if state.source~=latest[i].source or state.label~=latest[i].label or state.member~=latest[i].member
+                                    or state.replaceable~=latest[i].replaceable
+                                    or state.info and not same(state.info,latest[i].info) then validMethods=false end
                             end
                         end
-                        if count==#selections and validMethods then
+                        if count==#selections and validMethods and current() then
                             for key in pairs(changes) do SourcePersistence.selected(owner,key) end
-                            apply(changes,updates)
-                            if current() then states=stateFor(byMember);clear("Sensor suggestions applied.") end
+                            apply(changes,updates,remap)
+                            if current() then states=stateFor(byMember);clear(remap and "Sensor links updated." or "Sensor suggestions applied.") end
                         else clear("No changes. Find sensors again.") end
                     end
                     return true
@@ -450,32 +615,39 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
     local function button(label, text, action)
         form.addButton(form.addLine(label,panel),nil,{text=text,press=action})
     end
-    button("Find matching sensors","Suggest sensors",scan)
+    button("Find matching sensors","Suggest sensors",function() scan(false) end)
+    button("Review existing links","Remap sensors",function() scan(true) end)
     local ok,width=pcall(form.width)
     local rect={x=8,y=0,w=ok and math.max(30,width-16) or 720,h=30}
-    status=form.addStaticText(form.addLine("",panel),rect,"Find sensors for empty fields.")
-    hint=form.addStaticText(form.addLine("",panel),rect,"Review choices before applying.")
+    local message,needConsumption,issues=diagnosis(owner,rows,sourceFor)
+    status=form.addStaticText(form.addLine("",panel),rect,message)
+    hint=form.addStaticText(form.addLine("",panel),rect,needConsumption and consumptionHint or "Review choices before applying.")
     fields={}
     states=stateFor()
     for i,row in ipairs(rows) do
+        local name=states[i].label or "---"
+        if issues[row.label] then name=name.." / "..issues[row.label] end
         fields[i]=form.addChoiceField(form.addLine(row.label,panel),nil,
-            {{states[i].label or "---",0}},function()
+            {{name,0}},function()
             return current() and picks and picks[i] or 0
         end,function(value)
-            if not current() or not draft or not draft[i] or (value~=0 and not draft[i][value]) then return end
-            picks[i]=value
+            if not current() or not draft or not draft[i] then return end
+            if value~=0 and not draft[i][value] and not (remap and states[i].source and value==#draft[i]+1) then return end
+            picks[i],pending=value,nil
             setStatus("Review the selections, then choose Apply.")
         end)
         if fields[i] then fields[i]:enable(false) end
     end
+    feedback=form.addStaticText(form.addLine("",panel),rect,"Check the links above before applying.")
     button("Save selected sources","Apply...",confirm)
     button("Discard suggestions","Clear",function() if current() then clear("Suggestions cleared.") end end)
     FormLifecycle.attach(owner,function()
         draft,picks,fields,status,hint,rows,pending,states,owner,methods=nil,nil,nil,nil,nil,nil,nil,nil,nil,nil
+        remap,original,reserved,feedback=nil,nil,nil,nil
     end)
 end
 local RenderLCD = lcd
-local VERSION = "2026.11-v3"
+local VERSION = "2026.12-v1"
 local MAX_IMAGE_PIXELS, BITMAP_RESERVE = 160000, 65536
 local FLIGHT_SESSION
 local HISTORY_POINTS, GRAPH_BINS = 180, 48
@@ -513,7 +685,7 @@ local SETTING_DEFS = {
     {"tempWarning",150,30,300},
     {"tempCritical",180,31,350},
     {"tempUnit",1,1,2},
-    {"fuelMethod",1,1,4},
+    {"fuelMethod",2,1,4},
     {"tankCapacity",500,10,20000},
     {"fuelLoaded",500,10,20000},
     {"fuelBaselineCenti",0,-1,100000000}, -- -1: confirmed refill, waiting for the counter
@@ -571,6 +743,63 @@ local SETTING_DEFS = {
 local GD2_SETTING_DEFS = {}
 for index, definition in ipairs(SETTING_DEFS) do GD2_SETTING_DEFS[index] = definition end
 SETTING_DEFS[#SETTING_DEFS + 1] = {"displayStyle",1,1,2}
+-- Channel 1 retains the GD3 keys. GD4 appends the other pairs. Keep writing
+-- GD3 when the channels agree, including a model that has only been opened.
+local GD3_SETTING_DEFS = {}
+for i,d in ipairs(SETTING_DEFS) do GD3_SETTING_DEFS[i]=d end
+local TEMP_LIMITS={{"tempWarning","tempCritical"}}
+for i=2,4 do
+    local warn,crit="temp"..i.."Warning","temp"..i.."Critical"
+    TEMP_LIMITS[i]={warn,crit}
+    SETTING_DEFS[#SETTING_DEFS+1]={warn,150,30,300}
+    SETTING_DEFS[#SETTING_DEFS+1]={crit,180,31,350}
+end
+-- GD5 retains the scalar order. Zero explicitly marks unchosen RX pack
+-- fields and method 4 opts in to Smart Fuel. GD2/3 defaults stay frozen.
+for i,d in ipairs(SETTING_DEFS) do
+    local suffix=d[1]:match("^rx[12](.+)$")
+    -- Voltage estimate only seeds a new setup. All scalar formats store
+    -- both methods explicitly, including incomplete battery setups.
+    if suffix=="Method" then SETTING_DEFS[i]={d[1],3,1,4}
+    elseif suffix=="Chemistry" or suffix=="Cells" or suffix=="Capacity" then
+        SETTING_DEFS[i]={d[1],0,0,d[4]}
+    end
+end
+local function rxConfigured(w,prefix)
+    return w[prefix.."Chemistry"]>0 and w[prefix.."Cells"]>0 and w[prefix.."Capacity"]>=100
+end
+local function needsGD5(w)
+    return w.rx1Method==4 or w.rx2Method==4 or not rxConfigured(w,"rx1") or not rxConfigured(w,"rx2")
+end
+-- GD6 appends one shared Smart Fuel start pair. Keeping the default values
+-- leaves the model in the same GD3/4/5 layout as R3.
+local GD5_SETTING_DEFS = {}
+for i,d in ipairs(SETTING_DEFS) do GD5_SETTING_DEFS[i]=d end
+local SMART_WARN,SMART_CRITICAL=70,50
+SETTING_DEFS[#SETTING_DEFS+1]={"smartWarn",SMART_WARN,2,100}
+SETTING_DEFS[#SETTING_DEFS+1]={"smartCritical",SMART_CRITICAL,1,99}
+local function customSmartLimits(w)
+    return w.smartWarn~=SMART_WARN or w.smartCritical~=SMART_CRITICAL
+end
+-- GD2-GD6 have no hold value. GD7 explicitly stores all values except
+-- R7's former default. R7 treats GD7 with 5 s as corrupt and can silently
+-- recover an older setup, so use GD8 for an explicit 5 s.
+local GD6_SETTING_DEFS = {}
+for i,d in ipairs(SETTING_DEFS) do GD6_SETTING_DEFS[i]=d end
+local FLOW_HOLD={"flowHoldSeconds",10,0,15}
+SETTING_DEFS[#SETTING_DEFS+1]=FLOW_HOLD
+local SCHEMA_DEFS={GD2=GD2_SETTING_DEFS,GD3=GD3_SETTING_DEFS,GD4=GD5_SETTING_DEFS,
+    GD5=GD5_SETTING_DEFS,GD6=GD6_SETTING_DEFS,GD7=SETTING_DEFS,GD8=SETTING_DEFS}
+local function tempLimits(w,index)
+    local keys=TEMP_LIMITS[index]
+    return w[keys[1]],w[keys[2]]
+end
+local function tempTone(w,index,value)
+    if not value then return end
+    local warn,crit=tempLimits(w,index)
+    if value>=crit then return COLORS.red end
+    if value>=warn then return COLORS.yellow end
+end
 local SETTING_MAP = {}
 for _, definition in ipairs(SETTING_DEFS) do SETTING_MAP[definition[1]] = definition end
 local SETTINGS = {}
@@ -842,6 +1071,299 @@ local clamp, round, finite = DeckCore.clamp, DeckCore.round, DeckCore.finite
 local selectedSource, getSource, restoreSource = DeckCore.selectedSource, DeckCore.getSource, DeckCore.restoreSource
 local validWidget, sample = DeckCore.validWidget, DeckCore.sample
 local sourceDetails, rfDetails = DeckCore.sourceDetails, DeckCore.rfDetails
+-- SPDX-License-Identifier: MIT
+-- One volatile session per pack. Never write these values to widget storage.
+local SmartFuel={}
+do
+    local levels={0,3,6,10,15,20,25,30,40,50,60,65,70,80,90,100}
+    local curves={
+        {3300,3541,3618,3658,3695,3721,3747,3761,3778,3802,3863,3899,3929,3991,4076,4176},
+        {3300,3571,3651,3675,3710,3743,3761,3770,3790,3825,3914,3953,3990,4088,4197,4313}
+    }
+    local function estimate(chem,mv)
+        local c=curves[chem]
+        if mv<=c[1] then return 0 end
+        for i=2,#c do
+            if mv<=c[i] then
+                return math.floor(100*(levels[i-1]+(levels[i]-levels[i-1])*(mv-c[i-1])/(c[i]-c[i-1]))+0.5)
+            end
+        end
+        return 10000
+    end
+    local function number(v) return type(v)=="number" and v>=0 and v<math.huge end
+    local function online(src,seconds)
+        if src:state()~=true then return false end
+        local age=src:age()
+        return number(age) and age<=seconds*1000
+    end
+    function SmartFuel.fresh(src,seconds)
+        local ok,valid=pcall(online,src,seconds or 2)
+        return ok and valid
+    end
+    local function matches(x,y)
+        return x:category()==y:category() and x:member()~=nil and x:member()==y:member()
+            and (x:options() or 0)==(y:options() or 0)
+    end
+    function SmartFuel.sameSource(x,y)
+        if not x or not y then return false end
+        if x==y then return true end
+        local ok,result=pcall(matches,x,y)
+        return ok and result
+    end
+    local function sample(src,seconds,unit,alternate,factor)
+        if src:category()~=CATEGORY_TELEMETRY_SENSOR or not online(src,seconds) then return end
+        local u,v=src:unit(),src:value()
+        if u==nil or not number(v) then return end
+        if u==unit then return v elseif u==alternate and number(v*factor) then return v*factor end
+    end
+    local function read(src,...)
+        if not src then return end
+        local ok,v=pcall(sample,src,...)
+        if ok then return v end
+    end
+    local function clear(s)
+        s.since,s.low,s.high,s.referenceBP,s.difference,s.unstable=nil,nil,nil,nil,nil,nil
+        s.start,s.atStart,s.lastGood=nil,nil,nil
+        s.startPercent,s.partial,s.accepted,s.band,s.alert=nil,nil,nil,nil,nil
+        s.epoch=(s.epoch or 0)+1
+    end
+    local function wait(s,reason,status)
+        s.reason,s.status=reason,status
+        return s
+    end
+    -- The start band belongs to the connection. Load and voltage recovery
+    -- never reclassify it. The normal reserve alarm uses the live percentage.
+    local function show(s)
+        s.remaining=math.max(0,s.start-(s.used-s.atStart))
+        s.percent=math.floor(100*s.remaining/s.capacity+0.5)
+        s.ready=true
+        if s.partial then
+            if s.startPercent<s.critical then
+                s.band,s.alert,s.accepted="red",2,nil
+                return wait(s,"ready","LOW START")
+            elseif s.startPercent<s.warn and not s.accepted then
+                s.band,s.alert="yellow",1
+                return wait(s,"ready","ACCEPT PACK")
+            end
+            s.band,s.alert="green",nil
+        end
+        return wait(s,"ready","SMART EST")
+    end
+    local function lock(s,partial)
+        s.start=math.min(s.capacity*s.referenceBP/10000,s.capacity-s.used)
+        s.atStart,s.reset,s.returnAt=s.used,nil,nil
+        s.startPercent=math.floor(100*s.start/s.capacity+0.5)
+        s.partial,s.accepted=partial,nil
+        s.epoch=s.epoch+1
+        return show(s)
+    end
+    local function update(s,now,a,reviewing)
+        s.ready,s.percent,s.remaining,s.band,s.alert=false,nil,nil,nil,nil
+        local warn,critical=a.warn or 70,a.critical or 50
+        if not number(warn) or not number(critical) or warn>100 or critical<1 or critical>=warn
+            or warn%1~=0 or critical%1~=0 then warn,critical=70,50 end
+        if s.warn~=warn or s.critical~=critical then
+            s.warn,s.critical=warn,critical
+            s.epoch=(s.epoch or 0)+1
+        end
+        local cap,cells,chem=a.capacity,a.cells,a.chemistry
+        local v,i,m=a.voltageSource,a.currentSource,a.consumptionSource
+        local fresh=a.fresh or 2
+        s.voltage=read(v,fresh,UNIT_VOLT,UNIT_MILLIVOLT,0.001)
+        s.current=read(i,fresh,UNIT_AMPERE,UNIT_MILLIAMPERE,0.001)
+        s.used=read(m,fresh,UNIT_MILLIAMPERE_HOUR,UNIT_AMPERE_HOUR,1000)
+        local changed=s.model~=a.model or s.identity~=a.identity or cap~=s.capacity or cells~=s.cells or chem~=s.chemistry
+            or v~=s.v or i~=s.i or m~=s.m
+        if changed then
+            clear(s)
+            s.v,s.i,s.m,s.model,s.identity=v,i,m,a.model,a.identity
+            s.capacity,s.cells,s.chemistry=cap,cells,chem
+            s.last,s.reset,s.zero,s.offline,s.returnAt=nil,nil,nil,nil,nil
+        end
+        if not number(now) or not number(cap) or cap==0 or not number(cells) or cells<1 or cells%1~=0 or not curves[chem] then
+            clear(s)
+            return wait(s,"setup","CHECK PACK")
+        end
+        if a.valid==false or not a.model or a.model=="" then
+            clear(s)
+            return wait(s,"invalid",a.problem or "CHECK INPUTS")
+        end
+        -- Require an observed loss of pack voltage. A slow menu or a missing
+        -- current sensor alone is not evidence of a disconnection. Some ESCs
+        -- keep reporting a small residual voltage after the pack is unplugged.
+        local delay=a.delay or 10
+        -- Keep a qualified pack through a current/mAh outage. A gap in
+        -- wakeups is different: we could have missed a battery swap.
+        local previousPoll=s.polledAt
+        s.polledAt=now
+        local powered=s.voltage and s.voltage>1
+        if not powered and (not s.offline or now<s.offline) then s.offline=now end
+        if s.offline and now-s.offline>=delay then
+            if s.returnAt~=true then
+                clear(s)
+                s.last,s.reset,s.zero,s.returnAt=nil,nil,nil,true
+            end
+        elseif s.lastGood and (now<s.lastGood or (previousPoll and now<previousPoll) or (not reviewing and
+            ((s.start and now-(previousPoll or s.lastGood)>=delay) or (not s.start and now-s.lastGood>1)))) then
+            clear(s)
+            s.zero=nil
+        end
+        if powered then s.offline=nil end
+        -- At reconnect the first frames can contain the previous mAh value.
+        -- Start a bounded grace period only with the first complete sample.
+        -- Only one return to a measured zero at idle qualifies. Never treat
+        -- an in-session rollback as a fresh pack, even during a second glide.
+        local idle=a.idle or math.min(1.5,math.max(0.3,3*cap/20000))
+        if s.returnAt then
+            if (s.returnAt~=true and (now<s.returnAt or now-s.returnAt>3))
+                or (powered and s.current and (s.current>idle+0.000001 or (s.used and a.ground~=true))) then
+                s.returnAt=nil
+            elseif powered and s.used then
+                if s.used==0 then
+                    if s.last then clear(s) end
+                    s.last,s.zero,s.returnAt=nil,true,nil
+                elseif s.current and s.returnAt==true then
+                    s.returnAt=now
+                end
+            end
+        end
+        if powered and s.used and s.returnAt~=true then
+            if s.zero==nil then s.zero=s.used==0 end
+            if s.last and s.used<s.last then
+                clear(s)
+                s.reset,s.zero,s.returnAt=true,false,nil
+            end
+            s.last=s.used
+        end
+        if not powered or not s.current or not s.used then
+            if not s.start then clear(s) end
+            if not powered then return wait(s,"voltage","NO VOLTAGE") end
+            if not s.current then return wait(s,"current","NO CURRENT") end
+            return wait(s,"counter","NO mAh")
+        end
+        s.lastGood=now
+        if s.start then return show(s) end
+        if a.ground~=true or s.current>0.000001+idle then
+            clear(s)
+            return wait(s,"idle",a.ground~=true and (a.idleStatus or "WAIT FOR IDLE") or "HIGH CURRENT")
+        end
+        local mv=s.voltage*1000/cells
+        if mv<3000 or mv>(chem==1 and 4350 or 4500) or s.used>cap then
+            clear(s)
+            return wait(s,"range",s.used>cap and "CHECK mAh" or "CHECK CELLS")
+        end
+        local low,high=math.min(s.low or mv,mv),math.max(s.high or mv,mv)
+        if (high-low)*cells>200.000001 then
+            clear(s)
+            s.unstable=now
+            low,high=mv,mv
+        end
+        s.low,s.high,s.since=low,high,s.since or now
+        if now-s.since<10 then
+            local status=s.unstable and now-s.unstable<1 and "VOLT UNSTABLE"
+                or "CHECKING PACK "..math.ceil(10-(now-s.since)).."s"
+            return wait(s,"checking",status)
+        end
+        local ref,upper=estimate(chem,low),estimate(chem,high)
+        local meter=10000*(1-s.used/cap)
+        s.referenceBP=ref
+        s.difference=math.max(math.abs(meter-ref),math.abs(meter-upper))
+        -- A newly selected meter may already be counting on a partially
+        -- charged pack. After the full idle check, use the lower estimate
+        -- and the same start warnings as a measured zero. A counter that
+        -- went backwards in this session is not a new start.
+        if s.zero and not s.reset then return lock(s,true) end
+        if s.difference>2000.000001 then
+            if s.reset then
+                s.lossDelay=delay
+                return wait(s,"blocked","SMART BLOCKED")
+            end
+            -- A review dialog for a different reading cannot authorize this one.
+            if reviewing then return wait(s,"checking","CHECK AGAIN") end
+            return lock(s,true)
+        end
+        if s.reset or s.difference>1000.000001 or reviewing then
+            return wait(s,"review",s.reset and "COUNTER RESET" or "SMART REVIEW")
+        end
+        return lock(s)
+    end
+    function SmartFuel.update(s,now,a) return update(s,now,a,false) end
+    function SmartFuel.review(s)
+        if not s or not s.referenceBP or not s.used or not (s.ready or s.reason=="review" or s.reason=="blocked") then
+            return s and s.status or "CHECKING PACK"
+        end
+        local message=string.format("%.3f V/cell ~%.1f%%. Meter %.0f mAh.",s.low/1000,s.referenceBP/100,s.used)
+        if s.band=="yellow" then
+            if s.percent<s.critical then
+                return string.format("Now %d%%, below %d%%. Cannot accept this pack.",s.percent,s.critical)
+            end
+            return string.format("Started at %d%%. Now %d%%. Accept this pack and silence the start warning?",s.startPercent,s.percent),
+                {owner=s,epoch=s.epoch,time=s.lastGood,partial=true,voltage=s.voltage}
+        end
+        if s.band=="red" then
+            return string.format("Started at %d%%, below %d%%. Start alarm cannot be silenced. Now %d%%.",s.startPercent,s.critical,s.percent)
+        end
+        if s.ready then
+            return message..string.format(" Start %.1f%%. Used %.0f mAh since start.",100*s.start/s.capacity,s.used-s.atStart)
+        end
+        if s.reason=="blocked" then
+            return string.format("Counter fell. Check mAh source. On ground, unplug pack and wait for NO VOLTAGE for %d s before reconnecting.",s.lossDelay)
+        end
+        local why=s.reset and "Meter reset." or "10-20 points apart."
+        return message..string.format(" %s Accept %.1f%%?",why,math.min(s.referenceBP/100,100*(1-s.used/s.capacity))),
+            {owner=s,epoch=s.epoch,time=s.lastGood,low=s.low,high=s.high,used=s.used}
+    end
+    function SmartFuel.confirm(s,ticket,now,a)
+        if not ticket or ticket.owner~=s or ticket.epoch~=s.epoch
+            or not number(now) or now<ticket.time or now-ticket.time>60 then return false,"CHECK AGAIN" end
+        ticket.owner=nil
+        if ticket.partial then
+            if not s.ready or s.band~="yellow" or a.ground~=true then return false,"CHECK AGAIN" end
+            update(s,now,a,true)
+            if ticket.epoch~=s.epoch or s.band~="yellow" or s.percent<s.critical then return false,"CHECK AGAIN" end
+            local idle=a.idle or math.min(1.5,math.max(0.3,3*s.capacity/20000))
+            if s.current>idle+0.000001
+                or math.abs(ticket.voltage-s.voltage)>0.200001 then return false,"CHECK AGAIN" end
+            -- No change to the voltage reference or mAh baseline on acceptance.
+            s.accepted=true
+            s.epoch=s.epoch+1
+            show(s)
+            return true,s.status
+        end
+        if s.reason~="review" then return false,"CHECK AGAIN" end
+        -- ETHOS can pause wakeups during a dialog. Require the same measured
+        -- window, meter, identity and ground checks before accepting its offer.
+        update(s,now,a,true)
+        if s.reason~="review" or ticket.epoch~=s.epoch or ticket.low~=s.low or ticket.high~=s.high
+            or ticket.used~=s.used then return false,"CHECK AGAIN" end
+        lock(s)
+        return true,s.status
+    end
+    -- One cadence per widget. Two RX warnings share it, with critical priority.
+    -- The second pip is deferred to a later poll instead of blocking ETHOS.
+    function SmartFuel.beep(widget,now,first,second)
+        local level=math.max(first and first.alert or 0,second and second.alert or 0)
+        if level==0 then
+            if not widget.smartToneAt then return end
+            widget.smartToneAt,widget.smartToneLevel,widget.smartDouble=nil,nil,nil
+            return
+        end
+        local at=widget.smartToneAt
+        if not at or now<at or now-at>=5 then
+            widget.smartToneAt,widget.smartToneLevel,widget.smartDouble=now,level,level==2
+        elseif level==2 and widget.smartToneLevel==1 then
+            widget.smartToneLevel=2
+            if now-at<0.25 then widget.smartDouble=true;return end
+            widget.smartToneAt,widget.smartDouble=now,true
+        elseif widget.smartDouble and level==2 and now-at>=0.25 then
+            widget.smartDouble=nil
+        else
+            if level==1 then widget.smartDouble=nil end
+            return
+        end
+        if type(system.playTone)=="function" then pcall(system.playTone,1650,120,0) end
+    end
+end
 
 -- Drawing stays complete when ETHOS repaints behind a Home popup.
 -- Only the first held paint records resolved native commands, never live telemetry.
@@ -929,10 +1451,6 @@ function DisplayFrame.replay(frame)
         if command.font ~= nil and command.font ~= font then lcd.font(command.font); font = command.font end
         if command.color ~= nil and command.color ~= color then lcd.color(command.color); color = command.color end
         if command[1]=="preparedRounded" then DisplayFrame.preparedRounded(command[2],command.color)
-        elseif command[1]=="rpmMeter" then DisplayFrame.rpmMeter(unpackFrame(command,2,command.n+1))
-        elseif command[1]=="fuelMeter" then DisplayFrame.fuelMeter(unpackFrame(command,2,command.n+1))
-        elseif command[1]=="signalMeter" then DisplayFrame.signalMeter(unpackFrame(command,2,command.n+1))
-        elseif command[1]=="batterySegments" then DisplayFrame.batterySegments(unpackFrame(command,2,command.n+1))
         else lcd[command[1]](unpackFrame(command, 2, command.n + 1)) end
     end
 end
@@ -1246,6 +1764,7 @@ local function create()
     -- Bind to this model now; read() normally loads the files next. Any other
     -- first callback loads them for this same bound model (see ensureConfig).
     bindConfig(widget)
+    SourcePersistence.track(widget)
     return widget
 end
 local function header(path, count)
@@ -1289,16 +1808,53 @@ end
 -- Scalar settings belong to the model, not to a particular widget instance.
 -- Native ETHOS storage retains only compact, strongly typed source references.
 
--- Separate namespaces: never read/write GasDeck model settings or counters.
+local function validSmartLimits(w)
+    return finite(w.smartWarn) and finite(w.smartCritical)
+        and w.smartWarn%1==0 and w.smartCritical%1==0
+        and w.smartCritical>=1 and w.smartCritical<w.smartWarn and w.smartWarn<=100
+end
+local function validFlowHold(w)
+    local n=w.flowHoldSeconds
+    return finite(n) and n%1==0 and n>=FLOW_HOLD[3] and n<=FLOW_HOLD[4]
+end
 local function configRecord(key, bytes)
-    if type(bytes) == "string" and bytes:match("^GD2|") then
-        local record, problem = DeckCore.decodeSettings(key, bytes, CONFIG_LIMIT, digest, identityHex,
-            HEX_DECODE, "GD2", GD2_SETTING_DEFS)
-        if record then record.values.displayStyle = 1 end
-        return record, problem
+    local version=type(bytes)=="string" and bytes:match("^(GD%d+)|")
+    local old=version=="GD2" or version=="GD3"
+    local defs=SCHEMA_DEFS[version]
+    local record,problem=DeckCore.decodeSettings(key,bytes,CONFIG_LIMIT,digest,identityHex,
+        HEX_DECODE,defs and version or "GD8",defs or SETTING_DEFS)
+    if record then
+        -- A malformed older value must never opt in to a new method.
+        local v=record.values
+        for i=1,2 do
+            local k="rx"..i
+            for _,suffix in ipairs({"Method","Chemistry","Cells","Capacity"}) do
+                local n=k..suffix
+                local d=SETTING_MAP[n]
+                if v[n]~=math.floor(v[n]) or v[n]<d[3] or v[n]>d[4] then return nil end
+            end
+            local cap=v[k.."Capacity"]
+            if cap>0 and cap<100 then return nil end
+        end
+        if version=="GD7" or version=="GD8" then
+            if not validSmartLimits(v) or not validFlowHold(v) or (version=="GD8")~=(v.flowHoldSeconds==5) then return nil end
+            record.explicitHold=v.flowHoldSeconds
+        elseif version=="GD6" then
+            if not validSmartLimits(v) or not customSmartLimits(v) then return nil end
+        else
+            if needsGD5(v)~=(version=="GD5") then return nil end
+            v.smartWarn,v.smartCritical=SMART_WARN,SMART_CRITICAL
+        end
     end
-    return DeckCore.decodeSettings(key, bytes, CONFIG_LIMIT, digest, identityHex, HEX_DECODE,
-        "GD3", SETTING_DEFS)
+    if old and record then
+        local v=record.values
+        if version=="GD2" then v.displayStyle=1 end
+        for i=2,4 do
+            local keys=TEMP_LIMITS[i]
+            v[keys[1]],v[keys[2]]=v.tempWarning,v.tempCritical
+        end
+    end
+    return record,problem
 end
 local function configLoad(key)
     if not key then return nil, nil, "Model path unavailable" end
@@ -1332,6 +1888,7 @@ initializeConfig=function(widget, key)
     local record,base,problem=configLoad(widget.configKey)
     widget.configBase,widget.configError=base,problem
     widget.configPayload=record and record.payload or nil
+    widget.flowHoldSeconds=FLOW_HOLD[2] -- older records, including a reread on a reused widget
     if record then
         for _,definition in ipairs(SETTING_DEFS) do
             local key,default=definition[1],definition[2]
@@ -1342,6 +1899,9 @@ initializeConfig=function(widget, key)
                 else widget[key]=value end
             end
         end
+    end
+    for _,keys in ipairs(TEMP_LIMITS) do
+        widget[keys[2]]=math.max(widget[keys[1]],widget[keys[2]])
     end
 end
 
@@ -1356,9 +1916,22 @@ local function ensureConfig(widget)
     initializeConfig(widget, widget.configKey)
 end
 
-local function configPayload(widget)
+local function configPayload(widget,record)
+    if not validSmartLimits(widget) or not validFlowHold(widget) then return nil end
     local lines = {}
-    for _, key in ipairs(SETTINGS) do
+    local tag="GD3"
+    for i=2,4 do
+        local warn,crit=tempLimits(widget,i)
+        if warn~=widget.tempWarning or crit~=widget.tempCritical then tag="GD4";break end
+    end
+    if needsGD5(widget) then tag="GD5" end
+    if customSmartLimits(widget) then tag="GD6" end
+    -- Preserve a recorded 10 s from R7 even when other fields are edited.
+    if widget.flowHoldSeconds==5 then tag="GD8"
+    elseif widget.flowHoldSeconds~=FLOW_HOLD[2] or (record and record.explicitHold==widget.flowHoldSeconds) then tag="GD7" end
+    local count=#SCHEMA_DEFS[tag]
+    for i=1,count do
+        local key=SETTINGS[i]
         local value, kind = widget[key]
         if type(value) == "boolean" then kind, value = "b", value and "1" or "0"
         elseif finite(value) then kind, value = "n", string.format("%.0f", value)
@@ -1366,7 +1939,7 @@ local function configPayload(widget)
         else return nil end
         lines[#lines + 1] = key .. "=" .. kind .. ":" .. value .. "\n"
     end
-    return "schema=n:1\n" .. table.concat(lines)
+    return "schema=n:1\n" .. table.concat(lines), tag
 end
 
 local function configSave(widget)
@@ -1377,13 +1950,13 @@ local function configSave(widget)
     if widget.configError and not CONFIG_STATE then return false, widget.configError end
     if not CONFIG_STATE or CONFIG_STATE.key ~= key then return false, "Reopen widget before saving" end
     local record, base = CONFIG_STATE.record, CONFIG_STATE.base
-    local payload = configPayload(widget)
+    local payload,tag = configPayload(widget,record)
     if not payload then return false, "Invalid or oversized setting" end
     if record and record.payload == payload then widget.configPayload = payload; return true end
     if record and record.payload ~= widget.configPayload then return false, "Settings changed in another instance; reopen" end
     local sequence = (record and record.sequence or 0) + 1
     if sequence > 1000000000 then return false, "Settings generation limit reached" end
-    local body = "GD3|" .. identityHex(key) .. "|" .. sequence .. "\n" .. payload
+    local body = tag .. "|" .. identityHex(key) .. "|" .. sequence .. "\n" .. payload
     local bytes = body .. "CHECK=" .. tostring(digest(body)) .. "\n"
     if #bytes > CONFIG_LIMIT then return false, "Settings file too large" end
     local path = base .. (sequence % 2 == 1 and "a.cfg" or "b.cfg")
@@ -1394,21 +1967,170 @@ local function configSave(widget)
     if not written or not closed or header(path, CONFIG_LIMIT + 1) ~= bytes then
         return false, "Settings write failed; previous copy retained"
     end
-    CONFIG_STATE.record = {sequence = sequence, payload = payload}
+    CONFIG_STATE.record = {sequence = sequence, payload = payload,
+        explicitHold = (tag=="GD7" or tag=="GD8") and widget.flowHoldSeconds or nil}
     widget.configPayload, widget.configPath = payload, path
     print("GasDeck settings saved: " .. path)
     return true
 end
 
 
+SourcePersistence.prefix="gs"
+-- SPDX-License-Identifier: MIT
+-- Model-local, confirmation-only source recovery. No battery, counter or session data.
+do
+    local live=setmetatable({},{__mode="k"})
+    local function single(w,key)
+        if not key or key~=w.configKey or not live[w] then return false end
+        for other in pairs(live) do
+            if other~=w and not other.destroyed and other.configKey==key then return false end
+        end
+        return true
+    end
+    local function describe(s)
+        local c,m,o,n,u=s:category(),s:member(),s:options(),s:name(),s:unit()
+        if type(c)~="number" or c==CATEGORY_NONE or type(m)~="number" or type(n)~="string" or n=="" then return end
+        if c==CATEGORY_TELEMETRY_SENSOR and type(u)~="number" then return end
+        return string.format("%d,%d,%d,%d,%s",c,m,o or 0,u or -1,identityHex(n)),n
+    end
+    local function path(key)
+        return string.format("/scripts/%s%08x",SourcePersistence.prefix,digest(key))
+    end
+    local function newest(key,reading)
+        local id,base,best=identityHex(key),path(key)
+        for _,suffix in ipairs({"a.cfg","b.cfg"}) do
+            local bytes=header(base..suffix,8193)
+            if bytes then
+                local body,sum=bytes:match("^(.*|)(%d+)\n$")
+                local who,seq,list
+                if body and digest(body)==tonumber(sum) then
+                    who,seq,list=body:match("^SB1|(%x+)|(%d+)|([%x,;%-]*)|$")
+                end
+                if reading and not who then return nil,"Invalid source backup" end
+                if who and who~=id then return nil,"Model identity mismatch" end
+                if seq and (not best or tonumber(seq)>best.seq) then
+                    best={seq=tonumber(seq),list=list,slot=suffix}
+                end
+            end
+        end
+        return best
+    end
+    local function save(w,key)
+        local items={}
+        for i,k in ipairs(SOURCE_KEYS) do
+            local s=SourcePersistence.value(w,k,w[k],key)
+            if s then
+                local ok,item=pcall(describe,s)
+                -- Never turn an unavailable reference into an explicit deletion.
+                if not ok or not item then return false end
+                items[i]=item
+            else items[i]="" end
+        end
+        local list=table.concat(items,";")
+        local last,problem=newest(key)
+        if problem then return false end
+        if (last and last.list==list) or (not last and not list:find("%d")) then return true end
+        local seq=last and last.seq+1 or 1
+        local body="SB1|"..identityHex(key).."|"..seq.."|"..list.."|"
+        local bytes=body..digest(body).."\n"
+        if #bytes>8192 or modelKey()~=key or not single(w,key) then return false end
+        local target=path(key)..(last and last.slot=="a.cfg" and "b.cfg" or "a.cfg")
+        local file=io.open(target,"w")
+        if not file then return false end
+        local ok=pcall(io.write,file,bytes)
+        local closed=pcall(io.close,file)
+        return ok and closed and header(target,8193)==bytes
+    end
+    function SourcePersistence.track(w)
+        live[w]=true
+        w.sourceEmpty=true
+        w.initialTimer=w.timerSource
+    end
+    function SourcePersistence.loaded(w,empty,supported)
+        w.sourceEdited,w.sourceNext,w.sourceAttempts=nil,nil,0
+        w.sourceEmpty,w.sourceLocked=empty,not supported
+        w.sourcePending=supported and not empty or nil
+    end
+    function SourcePersistence.queue(w)
+        if not w.sourceLocked and (not w.sourceEmpty or w.sourceEdited) then
+            w.sourcePending,w.sourceEmpty,w.sourceAttempts,w.sourceNext=true,false,0,nil
+        end
+    end
+    function SourcePersistence.copy(w,key,now)
+        if not w.sourcePending or not single(w,key) then return end
+        if w.sourceNext and now<w.sourceNext and now>=w.sourceNext-10 then return end
+        local ok,done=pcall(save,w,key)
+        if ok and done then w.sourcePending,w.sourceProblem=nil,nil
+        else
+            w.sourceProblem="Source backup not updated"
+            w.sourceAttempts=(w.sourceAttempts or 0)+1
+            if w.sourceAttempts>=3 then w.sourcePending=nil else w.sourceNext=now+5*w.sourceAttempts end
+        end
+    end
+    local function recover(w,key)
+        if not w.sourceEmpty or w.sourceEdited or w.sourceLocked or not single(w,key) then return end
+        for _,k in ipairs(SOURCE_KEYS) do
+            if w[k] and not (k=="timerSource" and w[k]==w.initialTimer) then return end
+        end
+        local backup=newest(key,true)
+        if not backup then return end
+        local fields,names,count,index={}, {},0,0
+        for item in (backup.list..";"):gmatch("([^;]*);") do
+            index=index+1
+            local k=SOURCE_KEYS[index]
+            if not k then return end
+            if item~="" then
+                if SourcePersistence.prefix=="gs" and k=="armSource" then return end
+                local c,m,o=item:match("^(%-?%d+),(%-?%d+),(%-?%d+),")
+                if not c then return end
+                local ok,s=pcall(system.getSource,{category=tonumber(c),member=tonumber(m),options=tonumber(o)})
+                if ok and s then
+                    local valid,identity,name=pcall(describe,s)
+                    if valid and identity==item then
+                        fields[k]=s;count=count+1
+                        if count<=3 then names[count]=name end
+                    end
+                end
+            end
+        end
+        if index==#SOURCE_KEYS and count>0 then return fields,count,table.concat(names,", "),backup.list end
+    end
+    function SourcePersistence.offer(w,key,panel,current,note,apply)
+        if not single(w,key) then note("Source copy needs one widget per model.");return end
+        if w.sourceProblem then note(w.sourceProblem) end
+        local fields,count,names,list=recover(w,key)
+        if not fields or not current() then return end
+        form.addButton(form.addLine("Source backup ("..count..")",panel),nil,{text="Review...",press=function()
+            if not current() or w.sourceEdited then return end
+            FormLifecycle.openDialog({title="Restore matching sources?",
+                message="Restore "..count.." checked selections including "..names.."? Check all fields before flying.",
+                buttons={{label="Cancel",action=function() return true end},
+                    {label="Restore",action=function()
+                        if not current() then return true end
+                        local latest,n,_,check=recover(w,key)
+                        if latest and n==count and check==list and current() then
+                            for k in pairs(fields) do if not latest[k] then return true end end
+                            w.sourceEdited=true
+                            apply(latest)
+                        end
+                        return true
+                    end}}})
+        end})
+    end
+end
+
 local function read(widget)
     if not validWidget(widget) then return end
     widget.configPending=nil -- read() performs the complete load below
     widget.displayStyle=1 -- absence of a supported display setting always means Deck
+    widget.rx1Smart,widget.rx2Smart=nil,nil
     widget.navigation = nil
     DisplayControl.clear(widget)
     local version=storage.read("v")
     if version=="GD1" then
+        -- Retain the legacy fallback if only the source block survived.
+        -- initializeConfig below reads both methods from either saved copy.
+        widget.rx1Method,widget.rx2Method,widget.fuelMethod=1,1,1
         local raw={}
         for index,key in ipairs(SOURCE_KEYS) do raw[key]=storage.read("s"..index) end
         local values,retained=SourcePersistence.decode(raw,restoreSource)
@@ -1421,10 +2143,10 @@ local function read(widget)
     initializeConfig(widget)
     widget.signalMaximum=math.max(widget.signalMinimum+1,widget.signalMaximum)
     widget.throttleMaximum=math.max(widget.throttleMinimum+1,widget.throttleMaximum)
-    widget.tempCritical=math.max(widget.tempWarning,widget.tempCritical)
     widget.fuelLoaded=math.min(widget.fuelLoaded,widget.tankCapacity)
     widget.imageDirty,widget.fontDirty,widget.nextPoll,widget.refresh=true,true,0,true
     widget.fuelState=nil -- integrated fuel is deliberately unknown after module restart
+    SourcePersistence.loaded(widget,version==nil,version==nil or version=="GD1")
 end
 local function write(widget)
     if not validWidget(widget) then return end
@@ -1435,6 +2157,7 @@ local function write(widget)
     local sourceModel=modelKey()
     storage.write("v","GD1")
     for index,key in ipairs(SOURCE_KEYS) do storage.write("s"..index,SourcePersistence.value(widget,key,widget[key],sourceModel) or "") end
+    if ok and sourceModel==widget.configKey then SourcePersistence.queue(widget) end
 end
 
 
@@ -1724,6 +2447,21 @@ local function flowReading(source,mode)
     if mode==3 or (mode==1 and (unit=="l/m" or unit=="l/min")) then return value*1000 end
     if mode==4 or (mode==1 and unit=="ml/s") then return value*60 end
 end
+-- Telemetry age is in milliseconds. A cached value within one normal
+-- reporting interval can be displayed, but cannot move the hold deadline.
+local function flowTime(source,clock)
+    if source:state()~=true then return end
+    if source:category()~=CATEGORY_TELEMETRY_SENSOR then return clock end
+    local age=source:age()
+    if finite(age) and age>=0 and age<=1000 then return clock-age/1000 end
+end
+local function readFlow(widget,clock)
+    local rate=flowReading(widget.flowSource,widget.flowUnit)
+    if not finite(rate) then return end
+    if widget.fuelMethod~=2 then return rate end
+    local ok,stamp=pcall(flowTime,widget.flowSource,clock)
+    if ok and stamp then return rate,stamp end
+end
 local function temperatureReading(source)
     local value=sample(source)
     if value==nil then return nil end
@@ -1734,25 +2472,99 @@ end
 local function percentReading(source)
     return sample(source, "percent")
 end
+local function ignitionReading(widget)
+    local source,category=selectedSource(widget.ignitionSource)
+    if not source then return nil,"NOT SET" end
+    if CATEGORY_ALWAYS_ON~=nil and category==CATEGORY_ALWAYS_ON then return true,"CMD",true end
+    local value=sample(source,"control")
+    if value==nil then return nil,category==CATEGORY_TELEMETRY_SENSOR and "SENSOR" or "CMD" end
+    return value>widget.ignitionThreshold,category==CATEGORY_TELEMETRY_SENSOR and "SENSOR" or "CMD",value
+end
+local function smartGround(w,on,kind)
+    if on==nil then return false,"CHECK IGNITION" end
+    local _,category=selectedSource(w.ignitionSource)
+    if category==nil or (kind=="SENSOR" and not SmartFuel.fresh(w.ignitionSource,3)) then
+        return false,"CHECK IGNITION"
+    end
+    if on~=false then return false,"IGNITION ON" end
+    return true
+end
+-- Use only the three dedicated inputs for this pack. A TD18 combined
+-- current or consumption measurement belongs exclusively in RX TOTAL.
+local function sensorName(source) return source:name() end
+-- Reject explicit labels as a second line of defence. Only the installer
+-- can verify the physical wiring of an otherwise generic voltage sensor.
+local function unsuitableInput(source,voltage)
+    if not source then return false end
+    local ok,label=pcall(sensorName,source)
+    if not ok or type(label)~="string" then return false end
+    label=label:lower():gsub("[^%w]","")
+    if voltage then return label:find("bec",1,true) or (label:find("regulated",1,true) and not label:find("unregulated",1,true)) end
+    return label:find("rxtotal",1,true) or label:find("totalrx",1,true)
+end
+local function smartArgs(w,prefix,a,key,ground,idleStatus)
+    local other=prefix=="rx1" and "rx2" or "rx1"
+    a.model,a.ground,a.idleStatus=key,ground,idleStatus
+    a.warn,a.critical=w.smartWarn,w.smartCritical
+    a.cells,a.capacity=w[prefix.."Cells"],w[prefix.."Capacity"]
+    a.chemistry=w[prefix.."Chemistry"]==1 and 1 or nil
+    a.voltageSource,a.currentSource,a.consumptionSource=w[prefix.."Source"],w[prefix.."CurrentSource"],w[prefix.."UsedSource"]
+    local same=SmartFuel.sameSource
+    local problem
+    if not rxConfigured(w,prefix) then problem="SET PACK"
+    elseif key~=w.configKey then problem="CHECK MODEL"
+    elseif same(a.voltageSource,w[other.."Source"]) or unsuitableInput(a.voltageSource,true) then problem="PACK V ONLY"
+    elseif same(a.currentSource,w.currentSource) or same(a.currentSource,w[other.."CurrentSource"])
+        or unsuitableInput(a.currentSource) then problem="SHARED A"
+    elseif same(a.consumptionSource,w.consumptionSource) or same(a.consumptionSource,w[other.."UsedSource"])
+        or unsuitableInput(a.consumptionSource) then problem="SHARED mAh" end
+    a.valid,a.problem=not problem,problem
+    return a
+end
 local function rxBattery(widget,data,index,clock,key)
     local prefix="rx"..index
+    if widget[prefix.."Method"]==4 and not widget.preview then
+        local pack=widget[prefix.."Smart"]
+        if not pack then
+            pack={state={},args={delay=10,fresh=3}}
+            widget[prefix.."Smart"]=pack
+        end
+        local args=smartArgs(widget,prefix,pack.args,key,data.smartGround,data.smartIdleStatus)
+        if not validPoll(widget) or widget[prefix.."Smart"]~=pack then return end
+        local s=SmartFuel.update(pack.state,clock,args)
+        if not validPoll(widget) or widget[prefix.."Smart"]~=pack then return end
+        -- Keep the independent RX voltage and flight power gate available
+        -- even when the capacity estimate is blocked.
+        data[prefix],data[prefix.."Used"],data[prefix.."Current"]=positive(s.voltage),s.used,s.current
+        data[prefix.."Percent"],data[prefix.."Estimated"]=s.percent,true
+        data[prefix.."Remaining"],data[prefix.."Status"]=s.remaining,s.status
+        data[prefix.."Band"]=s.band
+        if s.reason=="setup" then data[prefix.."Status"]=rxConfigured(widget,prefix) and "LIPO ONLY" or "SET PACK" end
+        if s.percent and s.percent<=30 and widget.alarmEstimate then data.rxLow=true end
+        return
+    end
+    widget[prefix.."Smart"]=nil
     local voltage=positive(sample(widget[prefix.."Source"],"voltage"))
     local used=sample(widget[prefix.."UsedSource"],"capacity")
     local current=sample(widget[prefix.."CurrentSource"],"current")
     local percent,estimated
-    if widget[prefix.."Method"]==2 then percent=percentReading(widget[prefix.."PercentSource"]) end
+    local configured=rxConfigured(widget,prefix)
+    if configured and widget[prefix.."Method"]==2 then percent=percentReading(widget[prefix.."PercentSource"]) end
     if not validPoll(widget) then return end
     if used and used<0 then used=nil end
     local trustedUsed,reset=used,false
-    if not widget.preview then
+    if configured and not widget.preview then
         trustedUsed,reset=DeckCore.batteryUsed(widget,prefix,widget[prefix.."UsedSource"],
             widget[prefix.."Source"],voltage,used,widget[prefix.."Capacity"],clock,key)
         if not validPoll(widget) then return end
     end
     data[prefix.."CounterReset"]=reset
-    if widget[prefix.."Method"]==1 then
+    if not configured then
+        if not widget.preview and (widget[prefix.."Source"] or widget[prefix.."UsedSource"]
+            or widget[prefix.."PercentSource"]) then data[prefix.."Status"]="SET PACK" end
+    elseif widget[prefix.."Method"]==1 then
         percent=trustedUsed and clamp((widget[prefix.."Capacity"]-trustedUsed)*100/widget[prefix.."Capacity"],0,100) or nil
-    elseif widget[prefix.."Method"]~=2 then
+    elseif widget[prefix.."Method"]==3 then
         local chemistry=TYPES[widget[prefix.."Chemistry"]]
         percent=voltage and clamp((voltage/widget[prefix.."Cells"]-chemistry.empty)
             *100/(chemistry.full-chemistry.empty),0,100) or nil
@@ -1763,21 +2575,68 @@ local function rxBattery(widget,data,index,clock,key)
     data[prefix.."Current"]=current
     if percent and percent<=30 and (not estimated or widget.alarmEstimate) then data.rxLow=true end
 end
-local function ignitionReading(widget)
-    local source,category=selectedSource(widget.ignitionSource)
-    if not source then return nil,"NOT SET" end
-    if CATEGORY_ALWAYS_ON~=nil and category==CATEGORY_ALWAYS_ON then return true,"CMD",true end
-    local value=sample(source,"control")
-    if value==nil then return nil,category==CATEGORY_TELEMETRY_SENSOR and "SENSOR" or "CMD" end
-    return value>widget.ignitionThreshold,category==CATEGORY_TELEMETRY_SENSOR and "SENSOR" or "CMD",value
-end
 local function fuelSignature(widget,key,baseline)
-    return table.concat({key or "",widget.fuelMethod,tostring(widget.flowSource),tostring(widget.fuelUsedSource),
+    -- Changing a separate flow readout cannot clear a latched tank-counter reset.
+    local flow=widget.fuelMethod==2 and tostring(widget.flowSource) or ""
+    return table.concat({key or "",widget.fuelMethod,flow,tostring(widget.fuelUsedSource),
         tostring(widget.fuelRemainingSource),widget.tankCapacity,widget.fuelLoaded,baseline or widget.fuelBaselineCenti,
         widget.flowUnit,widget.volumeUnit,widget.flowCorrection},"|")
 end
+-- clock is the end of the interval already billed. freshAt is the time of
+-- the most recent measured rate. Advancing one must not advance the other.
+local function integratedLevel(w,state,data,clock,stamp)
+    data.fuelEstimated=true
+    if not state.primed then data.fuelNote="REFUEL TO START ESTIMATE";return end
+    local rate=data.flow
+    if not state.clock then
+        if not rate then data.fuelNote="REFUEL SET: WAITING FOR FLOW";return end
+        state.clock,state.freshAt,state.previousFlow=clock,stamp,rate
+    end
+    if not state.uncertain then
+        local dt=clock-state.clock
+        local limit=w.flowHoldSeconds
+        -- Allow for timer quantisation when comparing two readings of the same packet.
+        local newer=stamp and stamp>state.freshAt+0.01
+        if stamp and (stamp<state.freshAt-0.01 or (state.holding and not newer)) then
+            rate,data.flow=nil,nil
+        end
+        local missing=rate==nil
+        local bridge=missing or state.holding or dt>2
+        local elapsed=clock-state.freshAt
+        local deadline=state.freshAt+limit
+        local expired=dt<0 or (limit==0 and bridge)
+            or (limit>0 and elapsed>limit+0.000001)
+        local seconds=dt
+        if expired then
+            -- Stop at the deadline even when wakeup itself was delayed.
+            seconds=math.max(0,math.min(clock,deadline)-state.clock)
+            state.uncertain=true
+        end
+        -- The returning rate starts a new interval. Never interpolate it
+        -- backwards across missing samples or charge a held interval twice.
+        local average=state.previousFlow
+        if not bridge and not expired and newer then average=(average+rate)/2 end
+        state.used=state.used+average*seconds/60*w.flowCorrection/100
+        state.lastKnown=clamp(w.fuelLoaded-state.used,0,w.tankCapacity)
+        state.clock=clock
+        if not expired then
+            if missing then
+                data.flowHold=math.min(limit,math.max(1,math.ceil(elapsed-0.000001)))
+                data.fuelNote="FLOW HOLD "..data.flowHold.."s"
+            else
+                if bridge then data.flowResumed=true end
+                if newer then state.freshAt,state.previousFlow=stamp,rate end
+                data.fuelNote="INTEGRATED FLOW / EST"
+            end
+            state.holding=missing
+            return state.lastKnown
+        end
+    end
+    data.fuelUncertain,data.fuelNote=true,"FLOW GAP"
+    data.fuelLastPercent=state.lastKnown/w.tankCapacity*100
+end
 local function updateFuel(widget,data,clock,key)
-    local flow=flowReading(widget.flowSource,widget.flowUnit)
+    local flow,stamp=readFlow(widget,clock)
     local used,remaining,percent
     if widget.fuelMethod==1 then used=volumeReading(widget.fuelUsedSource,widget.volumeUnit)
     elseif widget.fuelMethod==3 then remaining=volumeReading(widget.fuelRemainingSource,widget.volumeUnit)
@@ -1816,23 +2675,7 @@ local function updateFuel(widget,data,clock,key)
             or state.uncertain and "COUNTER RESET: REFUEL" or "CAPACITY - USED / EST"
         data.fuelEstimated=true
     elseif widget.fuelMethod==2 then
-        local dt=state.clock and clock-state.clock or 0
-        if state.primed and state.clock and (dt<0 or dt>2 or data.flow==nil or state.previousFlow==nil) then
-            state.uncertain=true
-        end
-        if state.primed and not state.uncertain and data.flow~=nil then
-            if state.previousFlow~=nil and dt>0 and dt<=2 then
-                state.used=state.used+(state.previousFlow+data.flow)/2*dt/60*widget.flowCorrection/100
-            end
-            remaining=clamp(widget.fuelLoaded-state.used,0,widget.tankCapacity)
-        end
-        -- A confirmed refill can wait for an offline flow sensor. Once sampling
-        -- starts, the normal missing-sample/gap guard remains in force.
-        if data.flow~=nil or state.clock then state.clock,state.previousFlow=clock,data.flow end
-        data.fuelEstimated=true
-        data.fuelNote=not state.primed and "REFUEL TO START ESTIMATE"
-            or state.uncertain and "FLOW GAP: ESTIMATE LOST"
-            or not state.clock and "REFUEL SET: WAITING FOR FLOW" or "INTEGRATED FLOW / EST"
+        remaining=integratedLevel(widget,state,data,clock,stamp)
     elseif widget.fuelMethod==3 then
         if remaining and remaining>widget.tankCapacity then remaining=nil end
         data.fuelNote="REMAINING VOLUME SENSOR"
@@ -1939,7 +2782,7 @@ local function refuel(widget)
     local safe,problem,session=refuelAllowed(widget)
     if not safe then return false,problem end
     local used=widget.fuelMethod==1 and volumeReading(widget.fuelUsedSource,widget.volumeUnit) or nil
-    local flow=flowReading(widget.flowSource,widget.flowUnit)
+    local flow,stamp=readFlow(widget,os.clock())
     safe,problem,session=refuelAllowed(widget)
     if not safe then return false,problem end
     local globalSession=FLIGHT_SESSION
@@ -1967,7 +2810,7 @@ local function refuel(widget)
     widget.fuelBaselineCenti=baseline
     widget.runtimeModel=key
     widget.fuelState={signature=nextSignature,used=0,primed=true,
-        clock=flow~=nil and clock or nil,previousFlow=flow}
+        clock=flow~=nil and clock or nil,previousFlow=flow,freshAt=stamp}
     widget.lastFuelAlert,widget.nextPoll,widget.refresh=nil,0,true
     changed(widget,true)
     return true
@@ -2054,7 +2897,9 @@ local function updateFlight(widget,data,clock,key)
         for index=1,4 do
             local rpm,temp=data["rpm"..index],data["temp"..index]
             if rpm then flight.maxRPM[index]=math.max(flight.maxRPM[index] or 0,rpm) end
-            if temp then flight.maxTemp[index]=math.max(flight.maxTemp[index] or temp,temp) end
+            if temp and (not flight.maxTemp[index] or temp>flight.maxTemp[index]) then
+                flight.maxTemp[index],flight["tempAt"..index]=temp,flight.duration
+            end
         end
         if flight.fuelSignature==data.fuelSignature and data.fuelRemaining~=nil then
             flight.startFuel=flight.startFuel or data.fuelRemaining
@@ -2062,6 +2907,15 @@ local function updateFlight(widget,data,clock,key)
             flight.fuelRemaining=data.fuelRemaining
         elseif flight.fuelSignature~=data.fuelSignature then flight.fuelGap=true end
         if data.fuelRemaining==nil then flight.fuelGap=true end
+        if data.flow~=nil then flight.hadFlow=true end
+        if (data.flowHold or data.flowResumed) and not flight.holdingFlow then
+            flight.flowHoldAt=flight.flowHoldAt or flight.duration
+            flight.flowHolds=(flight.flowHolds or 0)+1
+        end
+        flight.holdingFlow=data.flowHold~=nil
+        if not flight.flowGapAt and (data.fuelUncertain or (flight.hadFlow and data.flow==nil and not data.flowHold)) then
+            flight.flowGapAt=flight.duration
+        end
         if data.used then
             flight.startRXUsed=flight.startRXUsed or data.used
             flight.rxUsed=math.max(flight.rxUsed or 0,data.used-flight.startRXUsed)
@@ -2297,14 +3151,16 @@ local function wakeup(widget)
     if clock<widget.nextPoll then return end
     widget.nextPoll=clock+0.25
     if not visible then widget.hiddenPoll=true end
-    updateResources(widget)
+    if visible or widget.imageDirty or widget.fontDirty then updateResources(widget) end
     if not validPoll(widget) then return end
     local key=modelKey()
     if not validPoll(widget) then return end
+    if widget.sourcePending then SourcePersistence.copy(widget,key,clock) end
     if widget.runtimeModel~=key then
         FormLifecycle.modelChanged(widget,key)
         DisplayControl.clear(widget)
         widget.runtimeModel,widget.fuelState=key,nil
+        widget.rx1Smart,widget.rx2Smart=nil,nil
         widget.peakRPM,widget.peakTemp={},{}
         widget.lastFuelAlert,widget.lastRxAlert,widget.audioUntil=nil,nil,nil
         widget.alertStates,widget.batteryStates,widget.metadata,widget.lastAudioKind=nil,nil,nil,nil
@@ -2316,6 +3172,11 @@ local function wakeup(widget)
     local ok,name=pcall(model.name)
     if not validPoll(widget) then return end
     data.modelName=ok and name or "GasDeck"
+    data.ignition,data.ignitionKind,data.ignitionRaw=ignitionReading(widget)
+    if widget.rx1Method==4 or widget.rx2Method==4 then
+        data.smartGround,data.smartIdleStatus=smartGround(widget,data.ignition,data.ignitionKind)
+    end
+    if not validPoll(widget) then return end
     rxBattery(widget,data,1,clock,key)
     if not validPoll(widget) then return end
     rxBattery(widget,data,2,clock,key)
@@ -2325,7 +3186,6 @@ local function wakeup(widget)
     if data.used and data.used<0 then data.used=nil end
     data.tx=sample(widget.txSource or widget.builtinTx,"voltage")
     data.timer=sample(widget.timerSource,"timer")
-    data.ignition,data.ignitionKind,data.ignitionRaw=ignitionReading(widget)
     if selectedSource(widget.powerSource) then data.voltage=positive(sample(widget.powerSource,"voltage"))
     else data.voltage=data.rx1 or data.rx2 end
     if not validPoll(widget) then return end
@@ -2383,20 +3243,27 @@ local function wakeup(widget)
         data.timer=shown and shown.duration or nil
     end
     data.themeBackground,data.themeForeground,data.themeAccent=colors.background,colors.foreground,colors.accent
-    local graphDirty=prepareFlightGraphs(widget,clock)
+    local graphDirty=visible and prepareFlightGraphs(widget,clock)
     local dirty=widget.refresh or graphDirty
-    for name,value in pairs(data) do if widget.data[name]~=value then dirty=true end end
-    for name in pairs(widget.data) do if data[name]==nil then dirty=true end end
+    if visible and not dirty then
+        for name,value in pairs(data) do if widget.data[name]~=value then dirty=true;break end end
+        if not dirty then for name in pairs(widget.data) do if data[name]==nil then dirty=true;break end end end
+    end
     widget.scratch,widget.data,widget.refresh=widget.data,data,false
+    -- One cadence for both packs. An inactive or preview pack has no state.
+    SmartFuel.beep(widget,clock,widget.rx1Smart and widget.rx1Smart.state,widget.rx2Smart and widget.rx2Smart.state)
+    if not validPoll(widget) then return end
     alerts(widget,data,clock)
     if dirty and visible then DisplayControl.request(widget) end
 end
-local function batteryColor(percent)
+local function batteryColor(percent,band,green)
     if percent == nil then return COLORS.muted end
-    if percent <= 30 then return COLORS.red end
+    if percent <= 30 or band=="red" then return COLORS.red end
+    if band=="yellow" then return COLORS.yellow end
+    if band=="green" then return green or COLORS.green end
     if percent <= 35 then return COLORS.orange end
     if percent <= 40 then return COLORS.yellow end
-    return COLORS.green
+    return green or COLORS.green
 end
 
 -- Renderer-only exact rounding; shared telemetry helpers are unchanged.
@@ -2476,90 +3343,6 @@ local function drawPreparedRounded(shape,color)
     lcd.drawFilledCircle(shape[19],shape[20],shape.radius)
 end
 DisplayFrame.preparedRounded=drawPreparedRounded
-
-local function drawPreparedRPM(meter,activeCount,redZone,track,accent)
-    local frame,command=DisplayFrame.active,nil
-    if frame then
-        local commands,index=frame.commands,#frame.commands+1
-        if index<=1536 then
-            command={"rpmMeter",meter,activeCount,redZone,track,accent,n=5}
-            commands[index]=command
-        else frame.overflow=true end
-    end
-    local color=track
-    local orangeAt,yellowAt=redZone-10,redZone-20
-    local red,orange,yellow=COLORS.red,COLORS.orange,COLORS.yellow
-    for segment=1,meter.count do
-        local shape=meter[segment]
-        color=track
-        if segment<=activeCount then
-            local position=shape[7]
-            color=position>=redZone and red or position>=orangeAt and orange
-                or position>=yellowAt and yellow or accent
-        end
-        lcd.color(color)
-        lcd.drawFilledTriangle(shape[2],shape[5],shape[3],shape[5],shape[1],shape[6])
-        lcd.drawFilledTriangle(shape[3],shape[5],shape[4],shape[6],shape[1],shape[6])
-    end
-    if frame then frame.color=color;if command then command.color=color end end
-end
-DisplayFrame.rpmMeter=drawPreparedRPM
-
-
--- Segment groups snapshot only numeric geometry, scalar values and resolved colors.
--- Geometry is private to this viewport and remains immutable after publication.
-local function drawPreparedSignal(bars,active,tone,track)
-    local frame,command=DisplayFrame.active,nil
-    if frame then
-        local commands,index=frame.commands,#frame.commands+1
-        if index<=1536 then
-            command={"signalMeter",bars,active,tone,track,n=4}
-            commands[index]=command
-        else frame.overflow=true end
-    end
-    local color=track
-    for bar=1,5 do
-        local shape=bars[bar]
-        if shape.draw then
-            color=bar<=active and tone or track
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],shape[2],shape[3],shape[4])
-        end
-    end
-    if frame then frame.color=color;if command then command.color=color end end
-end
-DisplayFrame.signalMeter=drawPreparedSignal
-
-local function drawPreparedBatterySegments(battery,level,track,tone)
-    local frame,command=DisplayFrame.active,nil
-    if frame then
-        local commands,index=frame.commands,#frame.commands+1
-        if index<=1536 then
-            command={"batterySegments",battery,level,track,tone,n=4}
-            commands[index]=command
-        else frame.overflow=true end
-    end
-    local color=track
-    local rowHeight=7.5*battery.sy
-    local full=level and level>=8
-    for segment=1,8 do
-        local row=battery.rows[segment]
-        local shape=row.rectangle
-        local fill=full and 1 or (level and clamp(level-segment+1,0,1) or 0)
-        if fill<1 and shape.draw then
-            color=track
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],shape[2],shape[3],shape[4])
-        end
-        if fill==1 and shape.draw then
-            color=tone
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],shape[2],shape[3],shape[4])
-        elseif fill>0 then
-            color=tone
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],renderFloor(row.row+rowHeight*(1-fill)+0.5),shape[3],renderFloor(rowHeight*fill+0.5))
-        end
-    end
-    if frame then frame.color=color;if command then command.color=color end end
-end
-DisplayFrame.batterySegments=drawPreparedBatterySegments
 
 local function text(x, y, value, width, height, color, align, customFont, small)
     local font, fitted, tw, th = DeckCore.fitText(value, width, height, customFont, small)
@@ -2656,27 +3439,6 @@ local function timerText(value)
     return value < 0 and "-" .. result or result
 end
 
-local function drawSignal(widget, colors, x, y, value, unit, label, channel, sx, sy)
-    text(x, y, label, 148 * sx, 14 * sy, colors.secondary, LEFT, nil, true)
-    local low, high, warning, critical = rfLimits(widget, unit, channel)
-    local ratio = value and clamp((value - low) / math.max(1, high - low), 0, 1) or 0
-    local active = value and math.ceil(ratio * 5) or 0
-    local tone = value == nil and colors.secondary or value <= critical and COLORS.red
-        or value <= warning and COLORS.yellow or colors.accent
-    local geometry=widget.renderGeometry
-    local bars=geometry.signals[channel]
-    if not bars or bars.x~=x or bars.y~=y or bars.sx~=sx or bars.sy~=sy then
-        bars={x=x,y=y,sx=sx,sy=sy}
-        for bar=1,5 do
-            local height=(5+bar*3)*sy
-            bars[bar]=preparedRect(x+(104+(bar-1)*7)*sx,y+35*sy-height,4*sx,height)
-        end
-        geometry.signals[channel]=bars
-    end
-    drawPreparedSignal(bars,active,tone,colors.track)
-    text(x, y + 14 * sy, valueText(value, 0) .. (unit or ""), 99 * sx, 23 * sy, tone)
-end
-
 local function drawFlightGraph(widget, colors, flight, channel, x, y, width, height, sx, sy)
     local unit = flight["unit"..channel]
     unit = unit ~= "" and unit or "dB"
@@ -2733,337 +3495,6 @@ local function drawFlightGraph(widget, colors, flight, channel, x, y, width, hei
 end
 
 
-local function smallBattery(widget,colors,index,sx,sy)
-    local data,prefix=widget.data,"rx"..index
-    local cx=(index==1 and 607 or 731)*sx
-    local percent=data[prefix.."Percent"]
-    local color=batteryColor(percent)
-    text(cx,116*sy,"RX "..index,112*sx,18*sy,colors.secondary,CENTERED,nil,true)
-    local geometry=widget.renderGeometry
-    local battery=geometry.batteries[index]
-    if not battery then
-        local x,y,w,h=cx-36*sx,143*sy,72*sx,100*sy
-        battery={x=x,w=w,sy=sy,rows={},
-            cap=preparedRounded(cx-13*sx,y-9*sy,26*sx,7*sy,2*math.min(sx,sy)),
-            outer=preparedRounded(x,y,w,h,8*math.min(sx,sy)),
-            inner=preparedRounded(x+2*sx,y+2*sy,w-4*sx,h-4*sy,6*math.min(sx,sy))}
-        local rowX,rowW,rowH=renderFloor(x+8*sx+0.5),renderFloor(w-16*sx+0.5),renderFloor(7.5*sy+0.5)
-        local draw=(w-16*sx)>0 and 7.5*sy>0
-        for segment=1,8 do
-            local row=y+h-9*sy-segment*10.2*sy
-            battery.rows[segment]={row=row,rectangle={rowX,renderFloor(row+0.5),rowW,rowH,draw=draw}}
-        end
-        geometry.batteries[index]=battery
-    end
-    drawPreparedRounded(battery.cap,colors.border)
-    drawPreparedRounded(battery.outer,colors.border)
-    drawPreparedRounded(battery.inner,colors.background)
-    drawPreparedBatterySegments(battery,percent and percent/12.5 or nil,colors.track,color)
-    text(cx,250*sy,valueText(data[prefix],2).." V",112*sx,26*sy,colors.foreground,CENTERED,widget.valueFont)
-    text(cx,280*sy,(data[prefix.."CounterReset"] and widget[prefix.."Method"]==1 and "CHECK mAh"
-        or valueText(percent,0).."%"),112*sx,28*sy,color,CENTERED)
-end
-
--- Only Deck Hidden on short widget zones uses these native-pixel row gaps.
--- Full-size Deck, photo/error layouts and Digital retain their original traces.
-local CompactDeck = {}
--- Hidden keeps an immutable viewport recipe instead of allocating one seven-
--- value table per RPM segment. The same rounded edges/triangles are emitted in
--- one pass. Held commands own only this recipe plus captured scalar colors/data.
-function DisplayFrame.flowRPM(meter,activeCount,redZone,track,accent)
-    local frame,command=DisplayFrame.active,nil
-    if frame then
-        local commands,index=frame.commands,#frame.commands+1
-        if index<=1536 then
-            command={"rpmMeter",meter,activeCount,redZone,track,accent,n=5}
-            commands[index]=command
-        else frame.overflow=true end
-    end
-    local setColor,triangle,floor=lcd.color,lcd.drawFilledTriangle,renderFloor
-    local x,step,width,gap=meter.x,meter.step,meter.segmentWidth,meter.gap
-    local rows,exact=meter.rows,meter.flowExact
-    local color=track
-    local orangeAt,yellowAt=redZone-10,redZone-20
-    local red,orange,yellow=COLORS.red,COLORS.orange,COLORS.yellow
-    for segment=1,meter.count do
-        local px=x+(segment-1)*step
-        local edge=px+width
-        local left,right=floor(px+0.5),floor(edge+0.5)
-        local innerLeft=exact and left+2 or floor(px+gap+0.5)
-        local innerRight=exact and right-2 or floor(edge-gap+0.5)
-        local row=rows[segment]
-        local top,bottom=row[1],row[2]
-        color=track
-        if segment<=activeCount then
-            local position=row[3]
-            color=position>=redZone and red or position>=orangeAt and orange
-                or position>=yellowAt and yellow or accent
-        end
-        setColor(color)
-        triangle(innerLeft,top,right,top,left,bottom)
-        triangle(right,top,innerRight,bottom,left,bottom)
-    end
-    if frame then frame.color=color;if command then command.color=color end end
-end
--- The existing opcode and original photo consumer remain intact. Dispatch only
--- the explicitly tagged Hidden recipe; old meter objects use the old emitter.
-DisplayFrame.rpmMeter=function(meter,activeCount,redZone,track,accent)
-    if meter.flowRecipe then return DisplayFrame.flowRPM(meter,activeCount,redZone,track,accent) end
-    return drawPreparedRPM(meter,activeCount,redZone,track,accent)
-end
-
-function CompactDeck.rpm(widget,colors,index,x,width,sx,sy,compact,ratio)
-    local geometry=widget.renderGeometry
-    local meter=geometry.rpm[index]
-    local exact=sx==1 and sy==1 and not compact or nil
-    if not meter or not meter.flowRecipe or meter.x~=x or meter.width~=width
-        or meter.sx~=sx or meter.sy~=sy or meter.compact~=compact or meter.flowExact~=exact then
-        -- Keep the existing 12-strip narrow meter. Hidden may use 24 only
-        -- when its unrounded physical strip width is at least four pixels;
-        -- a fixed width/scale therefore keeps the same density at any height.
-        local count=width/sx<130 and 12 or ((width-23*2*sx)/24<4 and 12 or 24)
-        local gap=2*sx
-        local segmentWidth=(width-(count-1)*gap)/count
-        local layouts=geometry.rpmRows
-        if not layouts then layouts={};geometry.rpmRows=layouts end
-        local rowKey=compact and "compact"..count or count
-        local rows=layouts[rowKey]
-        if not rows then
-            rows={}
-            if compact then
-                local barTop,rise,barHeight=compact.barTop,compact.rise,compact.barHeight
-                for segment=1,count do
-                    local position=segment/count
-                    local py=barTop+(1-position^0.8)*rise
-                    rows[segment]={renderFloor(py+0.5),renderFloor(py+barHeight+0.5),position*100}
-                end
-            else
-                local barHeight=12*sy
-                for segment=1,count do
-                    local position=segment/count
-                    local py=(443-24*position^0.8)*sy
-                    local top=renderFloor(py+0.5)
-                    rows[segment]={top,exact and top+12 or renderFloor(py+barHeight+0.5),position*100}
-                end
-            end
-            layouts[rowKey]=rows
-        end
-        meter={flowRecipe=true,x=x,width=width,sx=sx,sy=sy,count=count,compact=compact,
-            flowExact=exact,rows=rows,step=segmentWidth+gap,segmentWidth=segmentWidth,gap=gap}
-        geometry.rpm[index]=meter
-    end
-    DisplayFrame.flowRPM(meter,math.ceil(ratio*meter.count),widget.redZone,colors.track,colors.accent)
-end
-
-function CompactDeck.geometry(widget,sx,sy)
-    local geometry=widget.renderGeometry
-    if geometry.compact then return geometry.compact end
-    local _,_,_,minimum=DeckCore.fitText("0",800,1,nil,true)
-    local gap=2
-    local footer=math.min(290*sy,318*sy-minimum-gap)
-    local top=122*sy
-    local valueHeight=math.max(minimum,(footer-gap-top-2*minimum-3*gap)/2)
-    local label=math.max(356*sy,321*sy+minimum+gap)
-    local bottom=SURFACE_HEIGHT-minimum
-    local barHeight,rise=math.max(3,minimum*0.35),math.max(2,minimum*0.25)
-    local barTop=bottom-barHeight-rise-gap
-    local valueY=label+minimum+gap
-    local compact={minimum=minimum,top=top,currentY=top+minimum+gap,
-        consumedLabelY=top+minimum+2*gap+valueHeight,
-        consumedY=top+2*minimum+3*gap+valueHeight,valueHeight=valueHeight,footerY=footer,
-        labelY=label,valueY=valueY,volumeY=valueY+minimum+gap,bottomY=bottom,
-        barTop=barTop,barHeight=barHeight,rise=rise,
-        rpmValueHeight=math.max(minimum,math.min(36*sy,barTop-valueY-gap))}
-    geometry.compact=compact
-    return compact
-end
-
-local function drawRPM(widget,colors,index,x,width,sx,sy,compact,hidden)
-    local data=widget.data
-    local reading=data["rpm"..index]
-    text(x,compact and compact.labelY or 356*sy,data["rpmName"..index] or "RPM "..index,width,
-        compact and compact.minimum or 15*sy,colors.secondary,LEFT,nil,true)
-    text(x+width,compact and compact.valueY or 376*sy,valueText(reading,0),width,
-        compact and compact.rpmValueHeight or 36*sy,colors.foreground,RIGHT,widget.valueFont)
-    if widget.meterStyle==1 then
-        text(x,compact and compact.bottomY or 429*sy,"MAX "..valueText(widget.peakRPM[index],0).." rpm",width,
-            compact and compact.minimum or 15*sy,colors.accent,LEFT,nil,true)
-        return
-    end
-    local ratio=reading and clamp(reading/widget.rpmMaximum,0,1) or 0
-    if hidden then
-        CompactDeck.rpm(widget,colors,index,x,width,sx,sy,compact,ratio)
-    else
-    local geometry=widget.renderGeometry
-    local meter=geometry.rpm[index]
-    -- Reuse the existing immutable RPM batch. Only the exact full-size Hidden
-    -- grid has integer 2px insets / 12px strip height: round each edge once
-    -- instead of re-rounding its translated inner edge. Other grids retain the
-    -- original arithmetic, including every compact/photo/Digital path.
-    local flowExact=hidden and sx==1 and sy==1 and not compact or nil
-    if not meter or meter.flowRecipe or meter.x~=x or meter.width~=width or meter.sx~=sx or meter.sy~=sy
-        or meter.compact~=compact or meter.flowExact~=flowExact then
-        local count=width/sx<130 and 12 or 24
-        local gap=2*sx
-        local segmentWidth=(width-(count-1)*gap)/count
-        -- The segment heights are shared by equal-count meters in this viewport.
-        -- Numeric rows are immutable and expire with renderGeometry on resize/destroy.
-        local layouts=geometry.rpmRows
-        if not layouts then layouts={};geometry.rpmRows=layouts end
-        local rowKey=compact and "compact"..count or count
-        local rows=layouts[rowKey]
-        if not rows then
-            rows={}
-            if hidden then
-                -- The new Hidden geometry has fixed row constants for this
-                -- viewport. Keep the original expression order at each edge.
-                if compact then
-                    local barTop,rise,barHeight=compact.barTop,compact.rise,compact.barHeight
-                    for segment=1,count do
-                        local position=segment/count
-                        local py=barTop+(1-position^0.8)*rise
-                        rows[segment]={renderFloor(py+0.5),renderFloor(py+barHeight+0.5),position*100}
-                    end
-                else
-                    local barHeight=12*sy
-                    for segment=1,count do
-                        local position=segment/count
-                        local py=(443-24*position^0.8)*sy
-                        local top=renderFloor(py+0.5)
-                        rows[segment]={top,flowExact and top+12 or renderFloor(py+barHeight+0.5),position*100}
-                    end
-                end
-            else
-                for segment=1,count do
-                    local py=compact and compact.barTop+(1-(segment/count)^0.8)*compact.rise or (443-24*(segment/count)^0.8)*sy
-                    local top=renderFloor((py)+0.5)
-                    local bottom=flowExact and top+12 or renderFloor(py+(compact and compact.barHeight or 12*sy)+0.5)
-                    rows[segment]={top,bottom,segment/count*100}
-                end
-            end
-            layouts[rowKey]=rows
-        end
-        meter={x=x,width=width,sx=sx,sy=sy,count=count,compact=compact,flowExact=flowExact}
-        if hidden then
-            local step=segmentWidth+gap
-            for segment=1,count do
-                local px=x+(segment-1)*step
-                local edge=px+segmentWidth
-                local left,right=renderFloor(px+0.5),renderFloor(edge+0.5)
-                local innerLeft=flowExact and left+2 or renderFloor(px+gap+0.5)
-                local innerRight=flowExact and right-2 or renderFloor(edge-gap+0.5)
-                local row=rows[segment]
-                meter[segment]={left,innerLeft,right,innerRight,row[1],row[2],row[3]}
-            end
-        else
-            for segment=1,count do
-                local px=x+(segment-1)*(segmentWidth+gap)
-                local left,right=renderFloor((px)+0.5),renderFloor((px+segmentWidth)+0.5)
-                local innerLeft=flowExact and left+2 or renderFloor((px+2*sx)+0.5)
-                local innerRight=flowExact and right-2 or renderFloor((px+segmentWidth-2*sx)+0.5)
-                local row=rows[segment]
-                meter[segment]={left,innerLeft,right,innerRight,row[1],row[2],row[3]}
-            end
-        end
-        geometry.rpm[index]=meter
-    end
-    local activeCount=math.ceil(ratio*meter.count)
-    drawPreparedRPM(meter,activeCount,widget.redZone,colors.track,colors.accent)
-    end
-    text(x,compact and compact.bottomY or 458*sy,"0",30*sx,compact and compact.minimum or 12*sy,colors.secondary,LEFT,nil,true)
-    text(x+width,compact and compact.bottomY or 458*sy,string.format("%.0fk",widget.rpmMaximum/1000),45*sx,
-        compact and compact.minimum or 12*sy,colors.secondary,RIGHT,nil,true)
-end
-
-local function drawPreparedFuel(bars,reserveCount,activeCount,track,accent,background)
-    local frame,command=DisplayFrame.active,nil
-    if frame then
-        local commands,index=frame.commands,#frame.commands+1
-        if index<=1536 then
-            command={"fuelMeter",bars,reserveCount,activeCount,track,accent,background,n=6}
-            commands[index]=command
-        else frame.overflow=true end
-    end
-    local color=track
-    for segment=1,bars.count do
-        local reserve,active=segment<=reserveCount,segment<=activeCount
-        local shape=bars[segment]
-        if bars.outerDraw==1 then
-            color=active and (reserve and COLORS.red or accent) or reserve and COLORS.red or track
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],shape[2],shape[3],shape[4])
-        end
-        if reserve and not active and bars.innerDraw==1 then
-            color=background
-            lcd.color(color);lcd.drawFilledRectangle(shape[1],shape[5],shape[3],shape[6])
-        end
-    end
-    if frame then frame.color=color;if command then command.color=color end end
-end
-DisplayFrame.fuelMeter=drawPreparedFuel
-
-function CompactDeck.fuel(widget,colors,x,width,sx,sy,compact)
-    local data=widget.data
-    local color=data.fuelLow and COLORS.red or colors.accent
-    text(x,compact.labelY,"FUEL FLOW",width,compact.minimum,colors.secondary,LEFT,nil,true)
-    text(x+width,compact.valueY,valueText(data.flow,1).." ml/min",width,compact.minimum,colors.foreground,RIGHT,widget.valueFont)
-    text(x,compact.volumeY,valueText(data.fuelRemaining,0).." ml",width*0.62,compact.minimum,color,LEFT,widget.valueFont)
-    text(x+width,compact.volumeY,valueText(data.fuelPercent,0).."%",width*0.36,compact.minimum,color,RIGHT,widget.valueFont)
-    local bars=widget.renderGeometry.compactFuel
-    if not bars or bars.x~=x or bars.width~=width then
-        local padding=compact.minimum
-        local count,gap=24,2*sx
-        local span=math.max(1,width-2*padding)
-        local barWidth=(span-(count-1)*gap)/count
-        local h=math.max(2,compact.minimum*0.28)
-        local y=compact.bottomY+(compact.minimum-h)/2
-        bars={x=x,width=width,count=count,outerDraw=barWidth>0 and 1 or 0,
-            innerDraw=barWidth>0 and h>2 and 1 or 0}
-        -- These five edges are invariant across all 24 compact fuel bars.
-        -- Hoist the exact original arithmetic, including fractional grids.
-        local origin,step=x+padding,barWidth+gap
-        local top,innerY=renderFloor(y+0.5),renderFloor(y+1+0.5)
-        local roundedW,outerH=math.max(0,renderFloor(barWidth+0.5)),renderFloor(h+0.5)
-        local innerH=math.max(0,renderFloor(h-2+0.5))
-        for segment=1,count do
-            bars[segment]={renderFloor(origin+(segment-1)*step+0.5),top,roundedW,outerH,innerY,innerH}
-        end
-        widget.renderGeometry.compactFuel=bars
-    end
-    drawPreparedFuel(bars,math.floor(widget.fuelWarning/100*bars.count),
-        data.fuelPercent and math.ceil(data.fuelPercent/100*bars.count) or 0,colors.track,colors.accent,colors.background)
-    text(x,compact.bottomY,"E",compact.minimum,compact.minimum,COLORS.red,LEFT,nil,true)
-    text(x+width,compact.bottomY,"F",compact.minimum,compact.minimum,colors.secondary,RIGHT,nil,true)
-end
-
-local function drawFuel(widget,colors,x,width,sx,sy,compact)
-    if compact then CompactDeck.fuel(widget,colors,x,width,sx,sy,compact);return end
-    local data=widget.data
-    local color=data.fuelLow and COLORS.red or colors.accent
-    text(x,356*sy,"FUEL FLOW",width,15*sy,colors.secondary,LEFT,nil,true)
-    text(x+width,375*sy,valueText(data.flow,1).." ml/min",width,26*sy,colors.foreground,RIGHT,widget.valueFont)
-    text(x,407*sy,valueText(data.fuelRemaining,0).." ml",width*0.62,26*sy,color,LEFT,widget.valueFont)
-    text(x+width,408*sy,valueText(data.fuelPercent,0).."%",width*0.36,26*sy,color,RIGHT,widget.valueFont)
-    local count,gap=24,2*sx
-    local geometry=widget.renderGeometry
-    local bars=geometry.fuel
-    if not bars or bars.x~=x or bars.width~=width or bars.sx~=sx or bars.sy~=sy then
-        local barWidth=(width-(count-1)*gap)/count
-        local outerY,innerY=renderFloor(440*sy+0.5),renderFloor(443*sy+0.5)
-        local w,outerH,innerH=renderFloor(barWidth+0.5),renderFloor(13*sy+0.5),renderFloor(7*sy+0.5)
-        bars={x=x,width=width,sx=sx,sy=sy,count=count,
-            outerDraw=barWidth>0 and 13*sy>0 and 1 or 0,innerDraw=barWidth>0 and 7*sy>0 and 1 or 0}
-        for segment=1,count do
-            bars[segment]={renderFloor(x+(segment-1)*(barWidth+gap)+0.5),outerY,w,outerH,innerY,innerH}
-        end
-        geometry.fuel=bars
-    end
-    local reserveCount=math.floor(widget.fuelWarning/100*count)
-    local activeCount=data.fuelPercent and math.ceil(data.fuelPercent/100*count) or 0
-    drawPreparedFuel(bars,reserveCount,activeCount,colors.track,colors.accent,colors.background)
-    text(x,458*sy,"E",20*sx,12*sy,COLORS.red,LEFT,nil,true)
-    text(x+width,458*sy,"F",20*sx,12*sy,colors.secondary,RIGHT,nil,true)
-end
-
 function Navigation.draw(widget, colors, sx, sy)
     local state = widget.navigation
     local selected = state and state.selected and state.view == "log"
@@ -3108,9 +3539,9 @@ local function paintFlight(widget,colors,sx,sy)
         if index<=flight.tempCount then
             local temp=flight.maxTemp[index]
             local shown=widget.tempUnit==2 and temp and temp*9/5+32 or temp
-            text(x,214*sy,(flight["tempName"..index] or "TEMP "..index).." MAX",(width-12)*sx,15*sy,colors.secondary,LEFT,nil,true)
+            text(x,214*sy,(flight["tempName"..index] or "TEMP "..index).." MAX"..(flight["tempAt"..index] and " @"..timerText(flight["tempAt"..index]) or ""),(width-12)*sx,15*sy,colors.secondary,LEFT,nil,true)
             text(x,234*sy,valueText(shown,0)..(widget.tempUnit==2 and " F" or " C"),(width-12)*sx,23*sy,
-                temp and temp>=widget.tempCritical and COLORS.red or colors.foreground)
+                tempTone(widget,index,temp) or colors.foreground)
         end
     end
     local graphWidth=752/flight.rfCount-16
@@ -3119,7 +3550,8 @@ local function paintFlight(widget,colors,sx,sy)
             282*sy,graphWidth*sx,110*sy,sx,sy)
     end
     text(24*sx,439*sy,"RX MAX "..valueText(flight.maxCurrent,2).." A   RX USED "..valueText(flight.rxUsed,0).." mAh"
-        ..(flight.fuelGap and "   FUEL: DATA GAP" or ""),600*sx,15*sy,colors.secondary,LEFT,nil,true)
+        ..(flight.flowGapAt and "   FLOW GAP @"..timerText(flight.flowGapAt) or flight.fuelGap and "   FUEL: DATA GAP"
+        or flight.flowHoldAt and "   FLOW HOLD x"..flight.flowHolds.." @"..timerText(flight.flowHoldAt) or ""),600*sx,15*sy,colors.secondary,LEFT,nil,true)
     text(24*sx,465*sy,"RTN: Dashboard",580*sx,12*sy,colors.accent,LEFT,nil,true)
     Navigation.draw(widget,colors,sx,sy)
 end
@@ -3158,6 +3590,16 @@ end
 -- never selects sensors, couples instrument counts, or changes engine state.
 -- Hidden alone releases photo space: failed/missing selected photos keep it.
 local DigitalEngine = {}
+-- A returning flow reading cannot establish the amount lost during a gap.
+-- Both views keep the last estimate distinct from a live reserve indication.
+DigitalEngine.lastFuel=lcd.RGB(148,148,148)
+function DigitalEngine.flowNotice(data,x,y,width,height,sx,sy)
+    local notice=data.fuelNote
+    local _,_,_,th=DeckCore.fitText(notice,width*sx,(height-4)*sy)
+    rect(x*sx,y*sy,width*sx,height*sy,COLORS.ignitionUnknown)
+    text((x+width/2)*sx,y*sy+(height*sy-th)/2,notice,width*sx,(height-4)*sy,
+        data.fuelUncertain and COLORS.orange or COLORS.yellow,CENTERED)
+end
 function DigitalEngine.panel(colors,x,y,width,height,sx,sy)
     rect(x*sx,y*sy,width*sx,height*sy,colors.track)
     rect(x*sx,y*sy,2*sx,height*sy,colors.accent)
@@ -3169,17 +3611,20 @@ end
 function DigitalEngine.rx(widget,colors,index,x,sx,sy)
     local data,prefix=widget.data,"rx"..index
     local percent=data[prefix.."Percent"]
-    local tone=batteryColor(percent)
+    local tone=batteryColor(percent,data[prefix.."Band"])
     local reset=data[prefix.."CounterReset"] and widget[prefix.."Method"]==1
     DigitalEngine.panel(colors,x,326,184,118,sx,sy)
     text((x+12)*sx,337*sy,"RX "..index,65*sx,22*sy,colors.secondary,LEFT,nil,true)
     text((x+172)*sx,337*sy,valueText(percent,0).."%",84*sx,22*sy,tone,RIGHT)
     text((x+12)*sx,365*sy,valueText(data[prefix],2).." V",160*sx,30*sy,colors.foreground,LEFT,widget.valueFont)
     local method=widget[prefix.."Method"]
-    local detail=reset and "CHECK mAh" or method==1 and ("USED "..valueText(data[prefix.."Used"],0).."mAh")
+    local detail=data[prefix.."Status"] or reset and "CHECK mAh" or method==1 and ("USED "..valueText(data[prefix.."Used"],0).."mAh")
+        or method==4 and "SMART EST"
         or method==2 and "% SENSOR" or "VOLT ESTIMATE"
     text((x+12)*sx,397*sy,detail,160*sx,22*sy,reset and COLORS.red or colors.secondary,LEFT,nil,true)
-    if method==1 then
+    if method==4 then
+        text((x+12)*sx,419*sy,"LEFT "..valueText(data[prefix.."Remaining"],0).." mAh",160*sx,22*sy,colors.secondary,LEFT,nil,true)
+    elseif method==1 and widget[prefix.."Capacity"]>0 then
         text((x+12)*sx,419*sy,"CAP "..widget[prefix.."Capacity"].."mAh",160*sx,22*sy,colors.secondary,LEFT,nil,true)
     end
     rect((x+12)*sx,441*sy,160*sx,2*sy,colors.border)
@@ -3213,8 +3658,7 @@ function DigitalEngine.temperature(widget,colors,index,x,y,width,height,sx,sy)
     local data=widget.data
     local value=data["temp"..index]
     local shown=widget.tempUnit==2 and value and value*9/5+32 or value
-    local tone=value and (value>=widget.tempCritical and COLORS.red or value>=widget.tempWarning and COLORS.yellow)
-        or colors.foreground
+    local tone=tempTone(widget,index,value) or colors.foreground
     DigitalEngine.panel(colors,x,y,width,height,sx,sy)
     text((x+12)*sx,(y+7)*sy,data["tempName"..index] or "TEMP "..index,(width-24)*sx,22*sy,
         colors.secondary,LEFT,nil,true)
@@ -3269,128 +3713,241 @@ function DigitalEngine.paint(widget,colors,sx,sy)
         local column=(width+8)/tempCount
         for index=1,tempCount do DigitalEngine.temperature(widget,colors,index,x+(index-1)*column,top,column-8,height,sx,sy) end
     end
+    local gap=data.fuelUncertain
+    local fuel,remaining=data.fuelPercent,data.fuelRemaining
+    if gap then fuel,remaining=data.fuelLastPercent,data.fuelLastKnown end
+    local fuelTone=gap and DigitalEngine.lastFuel or data.fuelLow and COLORS.red or colors.accent
     if rpmCount==0 and tempCount==0 then
         DigitalEngine.panel(colors,x,112,width,184,sx,sy)
-        text((x+16)*sx,126*sy,"FUEL RESERVE",(width-32)*sx,22*sy,colors.secondary,LEFT,nil,true)
-        text((x+16)*sx,162*sy,valueText(data.fuelPercent,0).."%",(width-32)*sx,65*sy,
-            data.fuelLow and COLORS.red or colors.accent,LEFT,widget.valueFont)
+        text((x+16)*sx,126*sy,gap and "LAST ESTIMATE" or "FUEL RESERVE",(width-32)*sx,22*sy,colors.secondary,LEFT,nil,true)
+        text((x+16)*sx,162*sy,valueText(fuel,0).."%",(width-32)*sx,65*sy,fuelTone,LEFT,widget.valueFont)
         text((x+16)*sx,258*sy,"Engine instruments are hidden",(width-32)*sx,22*sy,colors.secondary,LEFT,nil,true)
     end
     text(24*sx,302*sy,"RX TOTAL  "..valueText(data.current,2).." A  /  "..valueText(data.used,0).." mAh",
         500*sx,22*sy,colors.secondary,LEFT,nil,true)
     DigitalEngine.panel(colors,24,326,352,118,sx,sy)
-    text(40*sx,337*sy,"FUEL",320*sx,22*sy,colors.secondary,LEFT,nil,true)
-    local fuelTone=data.fuelLow and COLORS.red or colors.accent
-    text(40*sx,362*sy,valueText(data.fuelPercent,0).."%",138*sx,37*sy,fuelTone,LEFT,widget.valueFont)
-    text(360*sx,369*sy,valueText(data.fuelRemaining,0).." ml",169*sx,29*sy,fuelTone,RIGHT,widget.valueFont)
-    DigitalEngine.reserve(colors,40,405,320,data.fuelPercent,fuelTone,sx,sy)
-    text(40*sx,417*sy,"FLOW  "..valueText(data.flow,1).." ml/min",320*sx,22*sy,colors.foreground,LEFT,nil,true)
+    if gap then
+        text(40*sx,337*sy,sx<.5 and "LAST" or sx<.7 and "LAST EST." or "LAST ESTIMATE",154*sx,22*sy,colors.secondary,LEFT,nil,true)
+        DigitalEngine.flowNotice(data,200,330,160,30,sx,sy)
+    else
+        local low=data.flowHold and data.fuelLow
+        text(40*sx,337*sy,low and "LOW FUEL" or "FUEL",320*sx,22*sy,low and COLORS.red or colors.secondary,LEFT,nil,true)
+    end
+    text(40*sx,362*sy,valueText(fuel,0).."%",138*sx,37*sy,fuelTone,LEFT,widget.valueFont)
+    text(360*sx,369*sy,valueText(remaining,0).." ml",169*sx,29*sy,fuelTone,RIGHT,widget.valueFont)
+    if not gap then DigitalEngine.reserve(colors,40,405,320,fuel,fuelTone,sx,sy) end
+    if data.flowHold then
+        DigitalEngine.flowNotice(data,40,413,320,30,sx,sy)
+    else
+        text(40*sx,417*sy,"FLOW  "..valueText(data.flow,1).." ml/min",320*sx,22*sy,colors.foreground,LEFT,nil,true)
+    end
     DigitalEngine.rx(widget,colors,1,392,sx,sy);DigitalEngine.rx(widget,colors,2,592,sx,sy)
     local footer=widget.preview and "SYNTHETIC PREVIEW / NO ALERTS OR FLIGHT COUNT"
         or ((data.rx1CounterReset and widget.rx1Method==1) or (data.rx2CounterReset and widget.rx2Method==1)) and "RX COUNTER RESET: CHECK BATTERY"
-        or data.fuelLow and "LOW FUEL" or data.rxLow and "LOW RX BATTERY" or data.fuelNote or "SELECT TELEMETRY"
-    text(24*sx,455*sy,footer,752*sx,22*sy,colors.secondary,LEFT,nil,true)
+        or data.fuelLow and not data.flowHold and "LOW FUEL" or data.rxLow and "LOW RX BATTERY"
+        or gap and "CHECK FUEL LEVEL / REFUEL TO RESTART" or not data.flowHold and (data.fuelNote or "SELECT TELEMETRY")
+    if footer then text(24*sx,455*sy,footer,752*sx,22*sy,colors.secondary,LEFT,nil,true) end
+end
+
+-- SPDX-License-Identifier: MIT
+-- Full-screen Deck coordinates. All drawing is routed through the held-frame API.
+do
+    local V={bg=lcd.RGB(8,15,22),ink=lcd.RGB(242,247,255),sub=lcd.RGB(176,194,210),
+        line=lcd.RGB(48,65,81),rail=lcd.RGB(32,50,63),good=lcd.RGB(66,228,161),
+        blue=lcd.RGB(98,203,255),amber=lcd.RGB(255,189,75)}
+    DeckCore.view=V
+    V.__index=V
+    function V:box(x,y,width,height,tone)
+        if width>0 and height>0 then rect(x*self.sx,y*self.sy,math.max(1,width*self.sx),math.max(1,height*self.sy),tone) end
+    end
+    function V:label(x,y,width,label,tone,align,h)
+        text(x*self.sx,y*self.sy,label,width*self.sx,(h or 21)*self.sy,tone or self.muted,align or LEFT,nil,true)
+    end
+    function V:num(x,y,width,height,value,unit,tone)
+        local sx,sy=self.sx,self.sy
+        local uw=0
+        local uh=math.min(38,math.max(19,height*.54))
+        if unit and unit~="" then
+            local _,_,size=DeckCore.fitText(unit,width*.43*sx,uh*sy,nil,uh<22)
+            uw=size+4*sx
+        end
+        local tw,th=text(x*sx,y*sy,value,width*sx-uw,height*sy,tone or self.fg,LEFT,self.w.valueFont)
+        if uw>0 then text((x+4)*sx+tw,y*sy+math.max(0,th-uh*sy-2*sy),unit,uw,uh*sy,
+            tone or self.muted,LEFT,nil,uh<22) end
+    end
+    function V:bar(x,y,width,height,ratio,mark,color)
+        self:box(x,y,width,height,self.track)
+        if ratio then self:box(x,y,width*clamp(ratio,0,1),height,color or self.tint) end
+        if mark then self:box(x+clamp(width*mark-1.5,0,width-3),y-4,3,height+8,self.fg) end
+    end
+    function V:gauge(i,total,label,value,unit,ratio,mark,note,tone,fill,numeric)
+        local double=total>4
+        local n=double and math.ceil(total/2) or total
+        local col=(i-1)%n
+        local x,width=24+col*786/n,786/n-34
+        if col>0 and i<=n then self:box(x-17,361,1,103,self.rule) end
+        if double then
+            local y=i<=n and 347 or 411
+            self:label(x,y,width*.55,label)
+            self:label(x+width,y,width*.44,note:gsub("WARN ","W "):gsub("CRIT ","C "):gsub("0 %- ",""):gsub(" rpm",""),tone,RIGHT)
+            self:num(x,y+18,width,33,value,unit,tone)
+            if not numeric then self:bar(x,y+52,width,5,ratio,mark,fill) end
+        else
+            self:label(x,358,width,label)
+            self:num(x,384,width,45,value,unit,tone)
+            if not numeric then self:bar(x,431,width,8,ratio,mark,fill) end
+            self:label(x,446,width,note,tone)
+        end
+    end
+    function V.begin(w,p,sx,sy,app,desc,gas)
+        local d=w.data
+        local dark=w.backgroundMode==2 or w.backgroundMode==1 and p.background==COLORS.black
+        local c=setmetatable({w=w,sx=sx,sy=sy,hidden=w.imageMode==3,
+            fg=dark and V.ink or p.foreground,muted=dark and V.sub or p.secondary,
+            rule=dark and V.line or p.border,track=dark and V.rail or p.track,
+            tint=dark and (w.backgroundMode==2 and w.accentColor~=COLORS.accent and w.accentColor or (gas and V.amber or V.blue)) or p.accent},V)
+        c:box(0,0,800,480,dark and V.bg or p.background)
+        c:box(24,18,5,51,c.tint)
+        c:label(40,14,286,w.preview and app.." / SYNTHETIC PREVIEW" or c.hidden and app.." / "..string.upper(desc) or app,w.preview and COLORS.yellow or c.tint)
+        text(40*sx,39*sy,d.modelName or app,286*sx,33*sy,c.fg,LEFT,w.valueFont)
+        local count=gas and w.rfCount or 2
+        for i=1,count do
+            local y=count==3 and 2+(i-1)*26 or count==1 and 31 or 15+(i-1)*28
+            local key="rssi"..i
+            local v,unit=d[key],d[key.."Unit"] or "dB"
+            local _,_,warn,crit=rfLimits(w,unit,i)
+            c:label(340,y+3,82,d[key.."Name"] or "RF"..i)
+            text(479*sx,y*sy,valueText(v,0)..unit,59*sx,26*sy,
+                v and (v<=crit and COLORS.red or v<=warn and COLORS.yellow) or c.fg,RIGHT)
+        end
+        c:label(503,18,36,gas and "IGN" or "RX")
+        text(624*sx,15*sy,gas and (d.ignition==nil and "--" or d.ignition and "ON" or "OFF") or valueText(d.rx1,1).." V",
+            85*sx,26*sy,gas and d.ignition~=nil and (d.ignition and c.good or COLORS.red) or c.fg,RIGHT)
+        c:label(503,46,36,"TX")
+        text(624*sx,43*sy,valueText(d.tx,1).." V",85*sx,26*sy,c.fg,RIGHT)
+        c:box(641,18,1,51,c.rule)
+        text(776*sx,17*sy,timerText(d.timer),127*sx,44*sy,c.fg,RIGHT,w.valueFont)
+        c:label(776,52,127,"FLIGHT TIME",nil,RIGHT)
+        c:box(24,87,752,1,c.rule)
+        c:box(24,344,752,1,c.rule)
+        if not c.hidden then
+            c:box(287,106,1,220,c.rule)
+            if w.modelImage then
+                local iw,ih=w.imageWidth or 290,w.imageHeight or 191
+                local fit=math.min(244*sx/iw,181*sy/ih)
+                RenderLCD.drawBitmap(round(146*sx-iw*fit/2),round(201*sy-ih*fit/2),w.modelImage,round(iw*fit),round(ih*fit))
+            else
+                c:label(146,176,244,"MODEL IMAGE",c.tint,CENTERED)
+                c:label(146,207,244,w.imageError or "Choose model image in ETHOS",nil,CENTERED)
+            end
+            c:label(146,306,244,desc,nil,CENTERED)
+        end
+        return c
+    end
+end
+function DeckCore.view.gas(w,p,sx,sy)
+    local d=w.data
+    local desc=(w.engineBrand~="" and w.engineBrand.." / " or "")..w.engineCC.." cc"..(w.engineCount>1 and " / "..w.engineCount.." engines" or "")
+    local c=DeckCore.view.begin(w,p,sx,sy,"GASDECK",desc,true)
+    local x,width=c.hidden and 24 or 312,c.hidden and 280 or 224
+    local fuel,remaining=d.fuelPercent,d.fuelRemaining
+    if d.fuelUncertain then fuel,remaining=d.fuelLastPercent,d.fuelLastKnown end
+    local tint=d.fuelUncertain and DigitalEngine.lastFuel or d.fuelLow and COLORS.red or fuel and c.tint or COLORS.orange
+    if d.fuelUncertain then
+        c:label(x,103,width,sx<.5 and "LAST EST." or "LAST ESTIMATE")
+    elseif d.flowHold and d.fuelLow and sx<.8 then
+        c:label(x,103,width,"LOW FUEL",tint)
+    else
+        c:label(x,103,77,d.fuelLow and "LOW FUEL" or "FUEL",d.fuelLow and tint or nil)
+        c:label(x+width,103,width-77,w.fuelMethod==2 and "FLOW EST." or w.fuelMethod==1 and "CONSUMED" or w.fuelMethod==3 and "VOLUME" or "% SENSOR",nil,RIGHT)
+    end
+    local mlWidth=(d.flowHold or d.fuelUncertain) and sx<.6 and 150 or 102
+    local pad=mlWidth==150 and not c.hidden and 16 or 0
+    c:num(x-pad,158,width+2*pad-mlWidth,77,valueText(fuel,0),"%",tint)
+    text((x+width+pad)*sx,173*sy,valueText(remaining,0).." ml",mlWidth*sx,32*sy,d.fuelUncertain and tint or c.fg,RIGHT,w.valueFont)
+    if d.fuelUncertain then
+        DigitalEngine.flowNotice(d,x,235,width,43,sx,sy)
+    else
+        c:bar(x,232,width,14,fuel and fuel/100,w.fuelWarning/100,tint)
+        c:label(x,265,width*.48,"RES "..w.fuelWarning.."%")
+        c:label(x+width,265,width*.52,w.tankCapacity.." ml",nil,RIGHT)
+    end
+    if d.flowHold then
+        DigitalEngine.flowNotice(d,x-pad,294,width+2*pad,39,sx,sy)
+    elseif not fuel and not d.fuelUncertain then
+        local why=d.fuelNote
+        if why=="CAPACITY - USED / EST" then why="NO FUEL COUNTER"
+        elseif w.fuelMethod>2 then why="NO FUEL DATA" end
+        c:label(x,305,width,why or "NO FUEL DATA",COLORS.orange)
+    else
+        c:label(x,305,58,"FLOW")
+        text((x+width)*sx,299*sy,valueText(d.flow,1).." ml/min",(width-58)*sx,30*sy,c.fg,RIGHT)
+    end
+    if c.hidden then
+        c:label(377,127,160,"RX TOTAL")
+        c:num(377,149,162,46,valueText(d.current,2),"A")
+        c:label(377,239,160,"RX USED")
+        c:num(377,261,162,46,valueText(d.used,0),"mAh")
+    end
+    local rx=c.hidden and 552 or 574
+    for i=1,2 do
+        local y=(c.hidden and 169 or 137)+(i-1)*54
+        if i==1 and (d.rx1Status or d.rx2Status) then y=y-18 end
+        local k="rx"..i
+        local status=d[k.."Status"]
+        if status then
+            local remaining=d[k.."Remaining"]
+            c:label(rx,y-23,776-rx-(remaining and 95 or 0),status)
+            if remaining then c:label(776,y-23,95,valueText(remaining,0).." mAh",nil,RIGHT) end
+        end
+        local v=d[k.."Percent"]
+        local tone=batteryColor(v,d[k.."Band"],c.good)
+        local reset=d[k.."CounterReset"] and w[k.."Method"]==1
+        c:label(rx,y+2,54,not status and d[k.."Estimated"] and "RX"..i.." EST" or "RX "..i)
+        c:num(rx+56,y-3,95,35,valueText(d[k],2),"V")
+        text(776*sx,(y-2)*sy,reset and "RESET" or valueText(v,0).."%",61*sx,31*sy,reset and COLORS.red or tone,RIGHT)
+        c:bar(rx,y+35,776-rx,6,v and v/100,nil,tone)
+    end
+    if not c.hidden then
+        c:box(rx,244,202,1,c.rule)
+        c:label(rx,250,202,"RX TOTAL")
+        text(rx*sx,271*sy,valueText(d.current,2).." A   /   "..valueText(d.used,0).." mAh",202*sx,27*sy,c.fg)
+    end
+    local reset=d.rx1CounterReset and w.rx1Method==1 or d.rx2CounterReset and w.rx2Method==1
+    local alert=w.preview and "PREVIEW / ALERTS OFF" or reset and "CHECK RX COUNTER" or d.rxLow and "LOW RX BATTERY"
+    if alert then c:label(rx,305,776-rx,alert,w.preview and c.tint or COLORS.orange) end
+    local n=w.rpmCount+w.tempCount
+    for i=1,w.rpmCount do
+        local v,peak=d["rpm"..i],w.peakRPM[i]
+        local ratio=v and v/w.rpmMaximum
+        local danger=ratio and ratio*100>=w.redZone
+        c:gauge(i,n,d["rpmName"..i] or "RPM "..i,valueText(v,0),"rpm",ratio,w.redZone/100,
+            peak and "MAX "..valueText(peak,0) or "0 - "..w.rpmMaximum.." rpm",danger and COLORS.red or nil,
+            danger and COLORS.red or c.tint,w.meterStyle==1)
+    end
+    for i=1,w.tempCount do
+        local v=d["temp"..i]
+        local warn,crit=tempLimits(w,i)
+        local tone=tempTone(w,i,v)
+        local fahrenheit=w.tempUnit==2
+        local unit=fahrenheit and "°F" or "°C"
+        local limit=math.max(200,crit)
+        local threshold=v and v>=crit and crit or warn
+        c:gauge(w.rpmCount+i,n,d["tempName"..i] or "TEMP "..i,valueText(fahrenheit and v and v*9/5+32 or v,0),unit,
+            v and v/limit,threshold/limit,(v and v>=crit and "CRIT " or "WARN ")..valueText(fahrenheit and threshold*9/5+32 or threshold,0).." "..unit,tone,tone or c.tint)
+    end
 end
 
 local function render(widget, width, height)
     SURFACE_WIDTH,SURFACE_HEIGHT=width,height
     local sx,sy=width/800,height/480
-    local geometry=widget.renderGeometry
-    if not geometry or geometry.sx~=sx or geometry.sy~=sy then
-        geometry={sx=sx,sy=sy,rpm={},signals={},batteries={},
-            ignitionOuter=preparedRounded(525*sx,15*sy,94*sx,34*sy,7*math.min(sx,sy)),
-            ignitionInner=preparedRounded(526*sx,16*sy,92*sx,32*sy,6*math.min(sx,sy))}
-        widget.renderGeometry=geometry
-    end
     local colors,data=palette(widget),widget.data
     rect(0,0,width,height,colors.background)
     widget.graphWidth,widget.graphHeight=width,height
     if widget.diagnosticsVisible then paintDiagnostics(widget,colors,sx,sy);return end
     if widget.logVisible then paintFlight(widget,colors,sx,sy);return end
     if widget.displayStyle==2 then DigitalEngine.paint(widget,colors,sx,sy);return end
-    text(24*sx,9*sy,"MODEL",286*sx,17*sy,colors.secondary,LEFT,nil,true)
-    text(24*sx,30*sy,data.modelName or "GasDeck",292*sx,39*sy,colors.foreground,LEFT,widget.valueFont)
-    text(24*sx,78*sy,(widget.engineBrand~="" and widget.engineBrand.." / " or "")
-        ..widget.engineCC.." cc"..(widget.engineCount>1 and " / "..widget.engineCount.." engines" or ""),294*sx,17*sy,colors.secondary,LEFT,nil,true)
-    for channel=1,widget.rfCount do
-        local y=(12+(channel-1)*(widget.rfCount==3 and 29 or 43))*sy
-        drawSignal(widget,colors,353*sx,y,data["rssi"..channel],data["rssi"..channel.."Unit"] or "dB",
-            data["rssi"..channel.."Name"] or "RF"..channel,channel,sx,widget.rfCount==3 and sy*0.72 or sy)
-    end
-    local ignitionColor=data.ignition==nil and colors.border or data.ignition and COLORS.green or COLORS.red
-    local ignitionFill=data.ignition==nil and COLORS.ignitionUnknown
-        or data.ignition and COLORS.ignitionOn or COLORS.ignitionOff
-    drawPreparedRounded(geometry.ignitionOuter,ignitionColor)
-    drawPreparedRounded(geometry.ignitionInner,ignitionFill)
-    RenderLCD.color(ignitionColor);RenderLCD.drawFilledCircle(round(534*sx),round(24*sy),2*math.min(sx,sy))
-    text(580*sx,18*sy,"IGNITION",70*sx,12*sy,COLORS.white,CENTERED,nil,true)
-    text(572*sx,32*sy,data.ignition==nil and "--" or data.ignition and "ON" or "OFF",82*sx,15*sy,ignitionColor,CENTERED)
-    text(776*sx,17*sy,timerText(data.timer),151*sx,40*sy,colors.foreground,RIGHT,widget.valueFont)
-    text(776*sx,78*sy,"FLIGHT TIME",151*sx,16*sy,colors.secondary,RIGHT,nil,true)
-    text(572*sx,69*sy,"TX "..valueText(data.tx,1).." V",94*sx,26*sy,colors.foreground,CENTERED)
-    rect(24*sx,103*sy,752*sx,1*sy,colors.border)
-    -- Deck A / Flow releases only the explicitly hidden photo area. The
-    -- independent upright RX reserves and existing lower instruments stay put.
-    local hidden=widget.imageMode==3
-    local compact=hidden and height<300 and CompactDeck.geometry(widget,sx,sy) or nil
-    if hidden then
-        if compact then
-            text(40*sx,compact.top,"RX TOTAL CURRENT",472*sx,compact.minimum,colors.secondary,LEFT,nil,true)
-            text(40*sx,compact.currentY,valueText(data.current,2).." A",472*sx,compact.valueHeight,colors.foreground,LEFT,widget.valueFont)
-            text(40*sx,compact.consumedLabelY,"RX TOTAL CONSUMED",472*sx,compact.minimum,colors.secondary,LEFT,nil,true)
-            text(40*sx,compact.consumedY,valueText(data.used,0).." mAh",472*sx,compact.valueHeight,colors.foreground,LEFT,widget.valueFont)
-            rect(540*sx,116*sy,1*sx,compact.footerY+compact.minimum-116*sy,colors.border)
-        else
-            text(40*sx,122*sy,"RX TOTAL CURRENT",472*sx,22*sy,colors.secondary,LEFT,nil,true)
-            text(40*sx,145*sy,valueText(data.current,2).." A",472*sx,59*sy,colors.foreground,LEFT,widget.valueFont)
-            text(40*sx,210*sy,"RX TOTAL CONSUMED",472*sx,22*sy,colors.secondary,LEFT,nil,true)
-            text(40*sx,238*sy,valueText(data.used,0).." mAh",472*sx,44*sy,colors.foreground,LEFT,widget.valueFont)
-            rect(540*sx,116*sy,1*sx,178*sy,colors.border)
-        end
-    elseif widget.modelImage then
-        local factor=math.min(277*sx/widget.imageWidth,156*sy/widget.imageHeight)
-        local w,h=widget.imageWidth*factor,widget.imageHeight*factor
-        RenderLCD.drawBitmap(round(24*sx+(277*sx-w)/2),round(116*sy+(156*sy-h)/2),widget.modelImage,round(w),round(h))
-    else
-        rounded(24*sx,122*sy,277*sx,139*sy,10*math.min(sx,sy),colors.track)
-        text(162*sx,172*sy,widget.imageError or "MODEL IMAGE",249*sx,22*sy,colors.secondary,CENTERED,nil,true)
-    end
-    if not hidden then
-        text(329*sx,127*sy,"RX CURRENT",198*sx,16*sy,colors.secondary,LEFT,nil,true)
-        text(329*sx,151*sy,valueText(data.current,2).." A",198*sx,38*sy,colors.foreground,LEFT,widget.valueFont)
-        text(329*sx,204*sy,"RX CONSUMED",198*sx,16*sy,colors.secondary,LEFT,nil,true)
-        text(329*sx,228*sy,valueText(data.used,0).." mAh",198*sx,34*sy,colors.foreground,LEFT,widget.valueFont)
-        text(329*sx,276*sy,"FUEL "..valueText(data.fuelPercent,0).."%",198*sx,22*sy,data.fuelLow and COLORS.red or colors.accent)
-    end
-    smallBattery(widget,colors,1,sx,sy);smallBattery(widget,colors,2,sx,sy)
-    rect(24*sx,313*sy,752*sx,1*sy,colors.border)
-    for index=1,widget.tempCount do
-        local boxWidth=752/widget.tempCount
-        local x=(24+(index-1)*boxWidth)*sx
-        local value=data["temp"..index]
-        local shown=widget.tempUnit==2 and value and value*9/5+32 or value
-        local tone=value and (value>=widget.tempCritical and COLORS.red or value>=widget.tempWarning and COLORS.yellow)
-            or colors.foreground
-        text(x,321*sy,data["tempName"..index] or "TEMP "..index,(boxWidth-14)*sx*0.56,17*sy,colors.secondary,LEFT,nil,true)
-        text(x+(boxWidth-14)*sx,318*sy,valueText(shown,0)..(widget.tempUnit==2 and " F" or " C"),
-            (boxWidth-14)*sx*0.42,27*sy,tone,RIGHT,widget.valueFont)
-    end
-    if widget.rpmCount>0 then
-        local boxWidth=472/widget.rpmCount
-        for index=1,widget.rpmCount do drawRPM(widget,colors,index,(24+(index-1)*boxWidth)*sx,(boxWidth-15)*sx,sx,sy,compact,hidden) end
-        drawFuel(widget,colors,520*sx,256*sx,sx,sy,compact)
-    else drawFuel(widget,colors,24*sx,752*sx,sx,sy,compact) end
-    local footer=widget.preview and "SYNTHETIC PREVIEW / NO ALERTS OR FLIGHT COUNT"
-        or ((data.rx1CounterReset and widget.rx1Method==1) or (data.rx2CounterReset and widget.rx2Method==1)) and "RX COUNTER RESET: CHECK BATTERY"
-        or data.fuelLow and "LOW FUEL" or data.rxLow and "LOW RX BATTERY" or data.fuelNote or "SELECT TELEMETRY"
-    if hidden then
-        -- A separate message row cannot overlap the enlarged RX totals or
-        -- temperatures, even while a counter/refuel/preview status is active.
-        text(24*sx,compact and compact.footerY or 290*sy,footer,504*sx,
-            compact and compact.minimum or 20*sy,colors.secondary,LEFT,nil,true)
-    else
-        text(24*sx,299*sy,footer,520*sx,12*sy,colors.secondary,LEFT,nil,true)
-    end
+    DeckCore.view.gas(widget,colors,sx,sy)
 end
 
 local function paint(widget)
@@ -3434,6 +3991,33 @@ local function paint(widget)
 end
 
 
+-- Discard the affected check immediately, even when the pilot switches a
+-- field back before wakeup. Appearance and logging edits leave both intact.
+local function setField(w,key,value)
+    if key=="flowHoldSeconds" then
+        if not finite(value) then return end
+        value=clamp(round(value),FLOW_HOLD[3],FLOW_HOLD[4])
+    end
+    if key=="smartWarn" or key=="smartCritical" then
+        if not finite(value) then return end
+        local def=SETTING_MAP[key]
+        value=clamp(round(value),def[3],def[4])
+        if key=="smartWarn" then w.smartCritical=math.min(value-1,w.smartCritical)
+        else w.smartWarn=math.max(value+1,w.smartWarn) end
+    end
+    -- Skip the gap between blank and the original 100 mAh minimum.
+    if (key=="rx1Capacity" or key=="rx2Capacity") and value>0 and value<100 then
+        value=w[key]==0 and 100 or 0
+    end
+    if w[key]~=value then
+        if key=="preview" or key=="ignitionSource" or key=="ignitionThreshold" then
+            w.rx1Smart,w.rx2Smart=nil,nil
+        elseif key=="flowSource" and w.fuelMethod==2 then w.fuelState=nil
+        elseif key:sub(1,3)=="rx1" then w.rx1Smart=nil
+        elseif key:sub(1,3)=="rx2" then w.rx2Smart=nil end
+    end
+    w[key]=value
+end
 local function numberField(widget,label,key,low,high,suffix,step,onChanged)
     local generation=widget.configGeneration
     local formModel=FormLifecycle.buildModel(widget,modelKey)
@@ -3441,13 +4025,15 @@ local function numberField(widget,label,key,low,high,suffix,step,onChanged)
     local definition=SETTING_MAP[key]
     if definition and definition[3] then low,high=definition[3],definition[4] end
     local line=form.addLine(label,widget.configPanel)
-    local field=form.addNumberField(line,nil,low,high,function() return widget and widget[key] or 0 end,function(value) if not FormLifecycle.current(widget,generation,formModel,modelKey,validWidget) then return end; widget[key]=value
+    local field=form.addNumberField(line,nil,low,high,function() return widget and widget[key] or 0 end,function(value) if not FormLifecycle.current(widget,generation,formModel,modelKey,validWidget) then return end; setField(widget,key,value)
         if key=="signalMinimum" then widget.signalMaximum=math.max(value+1,widget.signalMaximum) end
         if key=="signalMaximum" then widget.signalMinimum=math.min(value-1,widget.signalMinimum) end
         if key=="throttleMinimum" then widget.throttleMaximum=math.max(value+1,widget.throttleMaximum) end
         if key=="throttleMaximum" then widget.throttleMinimum=math.min(value-1,widget.throttleMinimum) end
-        if key=="tempWarning" then widget.tempCritical=math.max(value,widget.tempCritical) end
-        if key=="tempCritical" then widget.tempWarning=math.min(value,widget.tempWarning) end
+        for _,keys in ipairs(TEMP_LIMITS) do
+            if key==keys[1] then widget[keys[2]]=math.max(value+1,widget[keys[2]]) end
+            if key==keys[2] then widget[keys[1]]=math.min(value-1,widget[keys[1]]) end
+        end
         if key=="tankCapacity" then widget.fuelLoaded=math.min(value,widget.fuelLoaded) end
         if key=="fuelLoaded" then widget.fuelLoaded=math.min(value,widget.tankCapacity) end
         for channel=1,3 do
@@ -3476,7 +4062,7 @@ local function choiceField(widget,label,key,choices,onChanged)
     local line=form.addLine(label,widget.configPanel)
     return form.addChoiceField(line,nil,choices,function() return widget and widget[key] or 1 end,function(value)
         if not FormLifecycle.current(widget,generation,formModel,modelKey,validWidget) then return end
-        widget[key]=value;changed(widget,true)
+        setField(widget,key,value);changed(widget,true)
         if onChanged and validWidget(widget) and widget.configGeneration==generation then onChanged() end
     end)
 end
@@ -3515,6 +4101,31 @@ local function askAction(widget,action,title,message,guard)
             end
             lcd.invalidate();return true
         end}}})
+end
+local function reviewSmart(widget,index)
+    local prefix="rx"..index
+    local pack=widget[prefix.."Smart"]
+    if widget.preview then showProblem("Exit preview before checking a live pack.");return end
+    if widget[prefix.."Method"]~=4 or not pack or modelKey()~=widget.configKey then
+        showProblem("Waiting for RX"..index.." data. Reopen the menu after the check.");return
+    end
+    local title="RX"..index.." Smart Fuel"
+    local message,ticket=SmartFuel.review(pack.state)
+    if not ticket then
+        FormLifecycle.openDialog({title=title,message=message,buttons={{label="OK",action=function() return true end}}})
+        return
+    end
+    askAction(widget,function(w)
+        local key=modelKey()
+        local ground,idleStatus=smartGround(w,ignitionReading(w))
+        local args=smartArgs(w,prefix,pack.args,key,ground,idleStatus)
+        if not validWidget(w) or w.preview or w[prefix.."Method"]~=4 or w[prefix.."Smart"]~=pack then
+            return false,"Pack setup changed. Check this pack again."
+        end
+        local ok,reason=SmartFuel.confirm(pack.state,ticket,os.clock(),args)
+        if validWidget(w) then w.nextPoll,w.refresh=0,true end
+        return ok,reason
+    end,title,message)
 end
 local function configureFields(widget)
     if not validWidget(widget) then return end
@@ -3558,7 +4169,7 @@ local function configureFields(widget)
     note("GasDeck "..VERSION)
     local function boolean(label,key)
         local line=form.addLine(label,widget.configPanel)
-        form.addBooleanField(line,nil,function() if currentForm() then return widget[key] end;return false end,function(value) if not currentForm() then return end; widget[key]=value;cancelAutoLog(widget);changed(widget,true)
+        form.addBooleanField(line,nil,function() if currentForm() then return widget[key] end;return false end,function(value) if not currentForm() then return end; setField(widget,key,value);cancelAutoLog(widget);changed(widget,true)
         end)
     end
     local function sourceField(label,key,active)
@@ -3567,8 +4178,8 @@ local function configureFields(widget)
             if not currentForm() or (active and not active()) then return end
             local source=selectedSource(value)
             if not currentForm() or (active and not active()) then return end
-            SourcePersistence.selected(widget,key)
-            widget[key]=source;changed(widget,true)
+            SourcePersistence.selected(widget,key); widget.sourceEdited=true
+            setField(widget,key,source);changed(widget,true)
         end)
         if active then bind(field,active) end
     end
@@ -3591,6 +4202,12 @@ local function configureFields(widget)
     note("Change applies when Configure reopens.")
     if type(system.getSources)=="function" then
         group("Sensor setup")
+        SourcePersistence.offer(widget,formModel,widget.configPanel,currentForm,note,function(selections)
+            for key,source in pairs(selections) do setField(widget,key,source) end
+            widget.fuelState=nil
+            changed(widget,true)
+            refreshFields()
+        end)
         local rows={
             {key="rx1Source",label="RX battery 1 voltage",role="rx1"},
             {key="rx2Source",label="RX battery 2 voltage",role="rx2"},
@@ -3614,8 +4231,10 @@ local function configureFields(widget)
         SensorSetup.add(widget,widget.configPanel,rows,currentForm,function(key)
             return SourcePersistence.value(widget,key,widget[key],formModel)
         end,function(changes,methods)
-            for key,source in pairs(changes) do widget[key]=source end
-            for key,value in pairs(methods) do widget[key]=value end
+            widget.sourceEdited=true
+            -- An explicit removal arrives as false.
+            for key,source in pairs(changes) do setField(widget,key,source or nil) end
+            for key,value in pairs(methods) do setField(widget,key,value) end
             changed(widget,true)
             refreshFields()
         end, "ETHOS Telemetry: create Consumption from RxCurrent.", function(found)
@@ -3625,7 +4244,7 @@ local function configureFields(widget)
             end
         end,function(sources,changes)
             return sensorMethods(widget,sources,changes)
-        end)
+        end,{"rx1CurrentSource","rx2CurrentSource","rx1UsedSource","rx2UsedSource"})
     end
     group("Appearance")
     choiceField(widget,"Display style","displayStyle",{{"Deck",1},{"Digital",2}},refreshFields)
@@ -3642,21 +4261,33 @@ local function configureFields(widget)
     local line=form.addLine("Image file",widget.configPanel)
     form.addFileField(line,nil,"/bitmaps/models","image+ext",function() return currentForm() and widget.imageName or "" end,
         function(value) if not currentForm() then return end; widget.imageName=value or "";widget.imageDirty=true;changed(widget) end)
+    local cells={{"--",0}}
+    for count=1,8 do cells[#cells+1]={tostring(count),count} end
     for index=1,2 do
         local prefix="rx"..index
         group("RX battery "..index)
-        choiceField(widget,"Chemistry",prefix.."Chemistry",{{"LiPo",1},{"LiFe",2}})
-        numberField(widget,"Cells",prefix.."Cells",1,8,nil,1)
-        local function consumed() return widget[prefix.."Method"]==1 end
+        choiceField(widget,"Chemistry",prefix.."Chemistry",{{"--",0},{"LiPo",1},{"LiFe",2}},refreshFields)
+        choiceField(widget,"Cells",prefix.."Cells",cells,refreshFields)
+        local function smart() return widget[prefix.."Method"]==4 end
+        local function consumed() return widget[prefix.."Method"]==1 or smart() end
         local function percent() return widget[prefix.."Method"]==2 end
-        bind(numberField(widget,"Capacity",prefix.."Capacity",100,20000,"mAh",50),consumed)
-        choiceField(widget,"Remaining from",prefix.."Method",{{"Consumed mAh",1},{"Percent sensor",2},{"Voltage estimate",3}},refreshFields)
+        local capacity=numberField(widget,"Capacity",prefix.."Capacity",0,20000,nil,50,refreshFields)
+        if type(capacity.text)=="function" then
+            capacity:text(function(v) return v==0 and "--" or tostring(v).." mAh" end)
+        else capacity:suffix("mAh") end
+        choiceField(widget,"Remaining from",prefix.."Method",{{"Consumed mAh",1},{"Percent sensor",2},{"Voltage estimate",3},{"Smart Fuel",4}},refreshFields)
         bindings[#bindings+1]={field=note(""),text=function()
+            if not rxConfigured(widget,prefix) then return "Choose chemistry, cells and capacity for this pack." end
+            if smart() then
+                if widget[prefix.."Chemistry"]~=1 then return "Smart Fuel requires a LiPo pack." end
+                return "Use pack voltage and separate A and mAh. No BEC or RX total."
+            end
             return widget[prefix.."Method"]==3 and "Remaining % is a voltage estimate." or ""
         end}
         -- Voltage remains useful for the live display and flight session.
         sourceField("Voltage source",prefix.."Source")
         sourceField("Consumed mAh",prefix.."UsedSource",consumed)
+        sourceField("Current source",prefix.."CurrentSource",smart)
         sourceField("Percent source",prefix.."PercentSource",percent)
     end
     group("RX / ignition")
@@ -3669,17 +4300,21 @@ local function configureFields(widget)
     numberField(widget,"RPM displays","rpmCount",0,4,nil,1,refreshFields)
     numberField(widget,"Temp displays","tempCount",0,4,nil,1,refreshFields)
     for index=1,4 do sourceField("RPM "..index.." source","rpm"..index.."Source",function() return index<=widget.rpmCount end) end
-    for index=1,4 do sourceField("Temp "..index.." source","temp"..index.."Source",function() return index<=widget.tempCount end) end
+    for index,keys in ipairs(TEMP_LIMITS) do
+        local function active() return index<=widget.tempCount end
+        local label="Temp "..index
+        sourceField(label.." source","temp"..index.."Source",active)
+        if advanced then
+            bind(numberField(widget,label.." warning",keys[1],30,300,"C",1),active)
+            bind(numberField(widget,label.." critical",keys[2],31,350,"C",1),active)
+        end
+    end
     choiceField(widget,"RPM style","meterStyle",{{"Numeric",1},{"Retro LCD",2}})
     if advanced then
         numberField(widget,"RPM scale max","rpmMaximum",1000,100000,"rpm",500)
         numberField(widget,"RPM red zone","redZone",10,100,"%",1)
     end
     choiceField(widget,"Temperature unit","tempUnit",{{"Celsius",1},{"Fahrenheit",2}})
-    if advanced then
-        numberField(widget,"Temp warning","tempWarning",30,300,"C",1)
-        numberField(widget,"Temp critical","tempCritical",31,350,"C",1)
-    end
     group("Fuel / flowmeter")
     local function consumedFuel() return widget.fuelMethod==1 end
     local function remainingFuel() return widget.fuelMethod==3 or widget.fuelMethod==4 end
@@ -3695,6 +4330,7 @@ local function configureFields(widget)
         choiceField(widget,"Flow input units","flowUnit",{{"Auto",1},{"ml/min",2},{"L/min",3},{"ml/s",4}})
         bind(choiceField(widget,"Volume input units","volumeUnit",{{"Auto",1},{"ml",2},{"L",3}}),volumeFuel)
         bind(numberField(widget,"Flow calibration","flowCorrection",10,300,"%",1),integratedFuel)
+        bind(numberField(widget,"Flow hold time","flowHoldSeconds",0,15,"s",1),integratedFuel)
     end
     numberField(widget,"Reserve / warning","fuelWarning",1,50,"%",1)
     line=form.addLine("Confirm refuel",widget.configPanel)
@@ -3706,6 +4342,8 @@ local function configureFields(widget)
     boolean("Low fuel alert","fuelAlarm");boolean("Low RX alert","rxAlarm")
     if advanced then
         boolean("Alert RX estimate","alarmEstimate")
+        numberField(widget,"Smart warning","smartWarn",2,100,"%",1)
+        numberField(widget,"Smart critical","smartCritical",1,99,"%",1)
         numberField(widget,"Repeat interval","alertInterval",1,600,"s",1)
         stringField("Audio folder","audioFolder")
         for _,definition in ipairs({{"Fuel WAV","fuelSound"},{"RX battery WAV","rxSound"}}) do
@@ -3783,7 +4421,6 @@ local function destroy(widget)
     FormLifecycle.release(widget)
     widget.navigation = nil
     widget.displayControl = nil
-    widget.renderGeometry = nil
     widget.sourceFallback, widget.sourceReadModel = nil, nil
     widget.destroyed = true
     widget.autoLogSession, widget.autoLogSeen, widget.autoLogDue = nil, nil, nil
@@ -3791,6 +4428,7 @@ local function destroy(widget)
     widget.modelImage, widget.valueFont, widget.flightSession = nil, nil, nil
     widget.fuelState,widget.soundCache,widget.peakRPM,widget.peakTemp=nil,nil,nil,nil
     widget.metadata,widget.batteryStates,widget.alertStates=nil,nil,nil
+    widget.rx1Smart,widget.rx2Smart=nil,nil
     widget.focusRepaintAt = nil
     widget.rfGraphs, widget.rfGraphWork = nil, nil
     if FLIGHT_SESSION and FLIGHT_SESSION.owner == widget then
@@ -3817,10 +4455,19 @@ local function menu(widget)
         {"Refuel...",function()
             if not validWidget(widget) then return end
             askAction(widget,refuel,"Confirm fuel loaded?",tostring(widget.fuelLoaded).." ml. Use after filling the tank.",refuelAllowed) end},
-        {"Accept RX batteries...",function()
-            if not validWidget(widget) then return end
-            askAction(widget,acceptRxCounters,"Accept RX batteries?","Check battery charge and mAh. Ignition must be OFF.") end},
     }
+    local smart1,smart2=widget.rx1Method==4,widget.rx2Method==4
+    if not (smart1 or smart2) or widget.rx1Method==1 or widget.rx2Method==1 then
+        local name=smart1 and "RX2 battery" or smart2 and "RX1 battery" or "RX batteries"
+        rows[#rows+1]={"Accept "..name.."...",function()
+            if not validWidget(widget) then return end
+            askAction(widget,acceptRxCounters,"Accept "..name.."?","Check battery charge and mAh. Ignition must be OFF.") end}
+    end
+    for index=1,2 do
+        if widget["rx"..index.."Method"]==4 then
+            rows[#rows+1]={"Accept RX"..index.." battery...",function() reviewSmart(widget,index) end}
+        end
+    end
     for _, row in ipairs(rows) do
         local action = row[2]
         row[2] = function(...)

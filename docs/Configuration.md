@@ -4,30 +4,13 @@
 
 [Home](../README.md) | [Norsk](Konfigurasjon-norsk.md) | [Installation](GasDeck.md)
 
-In **FrSky Suite > Lua library > Install Lua scripts**, select the release ZIP and
-click **Install scripts**. The same ZIP supports manual installation into `/scripts/GasDeck/`.
-Follow the [installation steps](GasDeck.md#installation), restart ETHOS and check
-the version at the top of **Configure widget**. Keep the configured widget and existing cfg/dat files when updating.
+Back up the SD card and your ETHOS models together, including all files in `/scripts/`. Keep your configured widget. Read [upgrading and rollback](GasDeck.md#upgrading-and-rollback) before installing.
 
-**Full screen:** The widget area must fill the radio's complete LCD, including on radios with a lower resolution. A split area shows **Full screen required**; choose a full-screen area to restore the instruments. **Screen size unavailable** means the LCD dimensions could not be read; the app retries automatically. Selected sources and settings are retained.
+1. Install [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) in **FrSky Suite → Lua library → Install Lua Scripts**. For [manual installation](GasDeck.md#installation), copy all six extracted files to `/scripts/GasDeck/`.
+2. Restart ETHOS. Select GasDeck in a full-screen area and open **Configure widget**. Check for **2026.12-v1** at the top. Suite displays **26.12.1**.
+3. Turn **Synthetic preview** off for live telemetry. **Full screen required** means the widget needs the entire LCD. If screen dimensions are unavailable, GasDeck retries automatically.
 
-See [upgrading and rollback](GasDeck.md#upgrading-and-rollback) before returning to an older release.
-
-This walkthrough uses a TD SR18 with two RX batteries and an AES II with one RPM
-and one temperature display. Follow **Configure widget** from top to bottom.
-Sensor names can be renamed in ETHOS; select the source with the correct reading
-and unit. The menu images show the simulator's native fields without connected
-TD SR18/AES II hardware; the tables give the sensor names to select on your radio.
-Dashboard examples use illustrative readings. The new [display gallery](Display-gallery.md) expands this to a 120 cc twin-cylinder engine (one RPM and two CHT probes) and a four-engine B-24 example. The basic one-probe setup here remains valid.
-Fields that do not apply to the selected method are grey and inactive.
-ETHOS's source picker can show other sensor types too; check the unit before selecting.
-
-Open the widget menu and choose **Configure widget**.
-After a page or model change, the first press may select the widget and the next
-opens its menu. See [Home menu and navigation](#home-menu-and-navigation) for
-Diagnostics and RTN.
-
-Earlier menu and Appearance pictures below remain field references. The new Sensor setup pictures show the current configuration order.
+This example uses a TD SR18 with two RX batteries and an AES II with one RPM and one temperature reading. Simulator images show illustrative readings. Earlier images may differ in field names and layout. Check source names and units on your radio. See [Home menu and navigation](#home-menu-and-navigation).
 
 <table>
 <tr>
@@ -42,24 +25,22 @@ Earlier menu and Appearance pictures below remain field references. The new Sens
 
 ## Sensor setup
 
-Discover the model's sensors in **ETHOS → Telemetry** first. Open **Configure widget → Sensor setup**.
+Discover the model's sensors in **ETHOS → Telemetry**, then open **Configure widget → Sensor setup**. The summary reports missing, offline, stale or incompatible readings for active fields. With ETHOS 1.6.8 use the ordinary source fields instead.
 
-1. Press **Suggest sensors**. Matches use the measurement type, unit and sensor name.
-2. Review the list. Choose a sensor where alternatives are offered; leave unused fields empty.
-3. Press **Apply...**, check the confirmation and choose **Use suggestions**. **Cancel** saves nothing.
+- **Suggest sensors** helps fill empty fields. Check the name and unit of each match. Available links stay in place, even when temporarily offline. A missing link requires an explicit replacement. **Apply... → Use suggestions** can also propose Voltage estimate for packs without individual consumption or Integrate flow for a newly selected flow sensor.
+- **Remap sensors** is for changing existing links, including after a new ETHOS discovery. It keeps the battery and tank methods. Review each row, even when the count says **0 suggested**. Pick a sensor, **Keep** the existing choice or select **Remove link**. Swap two assignments in the same operation. Choose **Apply...**, check the counts and confirm with **Apply changes**.
+- **Cancel** leaves saved settings untouched. **Clear** discards the draft. After applying, check the readings and verify switches, throttle and individual RX current and mAh fields manually. Changing a battery source starts a fresh check. Changing the integrated flow source requires a new fuel reference.
 
-Available selections are kept, including sensors that are temporarily offline. A missing source is replaced only when you choose a replacement. **Clear** discards the suggestions. You can still use the ordinary source fields.
+![Review existing links with Remap sensors](images/sensor-remap.png)
 
-With two RX voltages and one shared consumed-mAh sensor, the confirmation proposes **Voltage estimate** for each battery without its own consumption source. Total current and consumption stay shared. A newly assigned **AES flow** proposes **Integrate flow**; check tank capacity and use **Refuel...** before flying. Maximum and average flow readings are excluded.
-
-Sensor setup does not create calculated sensors. If consumed mAh is missing, create a consumption sensor from current in ETHOS, then run **Suggest sensors** again. Confirm the battery settings and telemetry before flying.
+**Restoring missing sources.** With one GasDeck widget on the model, GasDeck saves a separate copy of source selections. If the widget opens with an empty source block and a matching copy, use **Source backup → Review... → Restore** before editing. Only verified matches return. Check every field and set unmatched sources manually. This restores links only. Use Remap sensors to change links that are still present.
 
 <table>
 <tr><td><img src="images/sensor-setup-menu.png" alt="GasDeck configuration and version"><br><b>Open Sensor setup</b></td><td><img src="images/sensor-setup-scan.png" alt="Sensor suggestions"><br><b>Find suitable sensors</b></td></tr>
 <tr><td><img src="images/sensor-setup-choices.png" alt="Choice between matching radio-link sensors"><br><b>Choose between alternatives</b></td><td><img src="images/sensor-setup-confirm.png" alt="Confirmation before saving"><br><b>Confirm before saving</b></td></tr>
 </table>
 
-These menu captures show GasDeck 2026.11-v2 in the ETHOS 26.2.0 RC2 X20RS simulator with example sensors. Names and match counts depend on your model.
+The four earlier examples show Suggest sensors. The names and number of matches depend on the model.
 
 ## 1. Appearance
 
@@ -70,11 +51,7 @@ These menu captures show GasDeck 2026.11-v2 in the ETHOS 26.2.0 RC2 X20RS simula
 </tr>
 </table>
 
-Choose **Display style = Deck** for the upright batteries and familiar instruments. **Digital** offers another instrument view focused on receiver power, RPM, temperatures and fuel, with **Instrument focus: Engine** shown as information. Deck is the default for new models and settings from versions before Digital. Previously saved Deck/Digital choices are retained.
-
-**Image source** is independent in both styles: **Selected model**, **Image file** or **Hidden**. Hidden gives the picture area to larger readings. In Deck, a selected model picture keeps the familiar composition. A failed image keeps its area and shows the error; missing telemetry also retains instrument positions.
-
-Changing style or image does not change calculation methods, telemetry sources, units, alerts, acceptance or flight logging. Inactive fields retain their saved values.
+**Deck** groups fuel, reserve and flow beside separate RX bars, with engine readings below. **Digital** puts the engine instruments above the fuel and battery panels. Both styles retain the same sources and calculations. **Image source** offers Selected model, Image file and Hidden. Only Hidden gives the picture area to the instruments. Inactive fields keep their settings.
 
 Enter your engine's **Engine brand**, **Displacement** and **Engine count**.
 For this single-engine example, use **Engine count = 1**.
@@ -83,23 +60,48 @@ Leave **Font file** (Advanced settings) blank for the radio's built-in fonts.
 
 ## 2. RX battery 1, then RX battery 2
 
-Set **Chemistry** and **Cells** to match each actual battery.
+For each connected pack, fill in **Chemistry**, **Cells** and **Capacity**. New setups leave all three blank. **SET PACK** means details are missing. New RX batteries default to Voltage estimate. Existing models keep their choices.
 
 | Field | RX battery 1 | RX battery 2 |
 | --- | --- | --- |
 | Remaining from | Voltage estimate | Voltage estimate |
 | Voltage source | RxBatt1 — V | RxBatt2 — V |
 
-This method estimates charge from voltage, chemistry and cell count; it is
-approximate, especially with LiFe. The corresponding RX battery menu shows
-**Remaining % is a voltage estimate.** The dashboard shows the percentage without
-an EST label.
-**Capacity**, **Consumed mAh** and **Percent source** are inactive for this method.
-The combined **RxCurrent** belongs in the next section.
+Voltage estimate uses voltage, chemistry and cell count. It is approximate, especially with LiFe. Check for the EST or VOLT ESTIMATE label. Use the combined RxCurrent in RX / ignition.
 
 ![RX battery 1 with Voltage estimate](images/gasdeck-setup-rx1.png)
 
 ![RX battery 2 with Voltage estimate](images/gasdeck-setup-rx2.png)
+
+### Smart Fuel
+
+Choose **Remaining from → Smart Fuel** for a LiPo with its own direct pack voltage, current (A) and consumed charge (mAh). Assign the three telemetry sources in **RX battery 1** or **RX battery 2**. A regulated BEC output hides the pack voltage. Shared readings belong in RX TOTAL. If you have only shared current and consumption, keep **Voltage estimate** for both packs.
+
+1. Enter the correct pack details. Verify **Ignition status** reads OFF. Keep the load low and the whole pack voltage within a 0.2 V range for 10 seconds. **CHECKING PACK** counts down. For a 3300 mAh pack the idle limit is 0.495 A.
+2. GasDeck compares the resting voltage estimate with capacity minus recorded consumption, then uses the lower estimate. A 3300 mAh pack at 60% with 100 mAh already on the meter starts at 1980 mAh. When the meter reaches 200 mAh, 1880 mAh remain.
+3. With a measured **0 mAh** at connection, the start warnings below apply regardless of the difference. Missing data never counts as zero.
+
+| If the meter already shows consumption | Result after a stable check |
+| --- | --- |
+| Difference up to 10 percentage points | Automatic estimate. |
+| Over 10 through 20 points | **SMART REVIEW**. Check the pack and meter. Open its **Accept** action and confirm the proposed estimate if correct. |
+| Over 20 points on a fresh start | Automatic lower estimate with the same start warnings as a zero start. Check the source assignments. A falling counter has separate protection. |
+
+| Rounded starting charge | Default indication and action |
+| --- | --- |
+| 70% or more | Green, no start tone. |
+| 50% to 69% | Yellow **ACCEPT PACK**. One beep about every 5 s. Choose **Accept RX1 battery...** or **Accept RX2 battery...**, then **Confirm** with ignition OFF and low current. The indicator turns green and that pack's start beep stops. Charge stays unchanged. |
+| Below 50% | Red **LOW START**. Double beep about every 5 s. You cannot silence it by accepting the battery. |
+
+![Smart Fuel with RX1 at a yellow 60% start](images/smart-fuel-start.png)
+
+Under **Alerts** in Advanced settings, **Smart warning** (70%) and **Smart critical** (50%) apply to both packs. Each yellow pack needs its own confirmation. Red takes priority. Acceptance expires on a new check and is blocked if charge has fallen below critical. Normal consumption through the warning threshold does not trigger a new start alarm. The ordinary RX reserve alert is separate.
+
+#### When readings disappear
+
+- With valid pack voltage, a missing current or mAh reading hides capacity. When measurements return and the counter continues forward, the original estimate resumes, including the increase in recorded consumption. A short loss of all three readings can also resume.
+- GasDeck checks the pack again after 10 s without voltage, a restart or a change of battery source or method. With ignition ON, the new check waits. A delayed meter reset to zero after a recognized disconnect can qualify once within three seconds of complete idle readings.
+- If the counter goes backwards without a recognized disconnect, **COUNTER RESET** requires review. A difference above 20 points gives **SMART BLOCKED** and prevents acceptance. On the ground, check the mAh source and the battery. Disconnect the pack, wait at least 10 s from **NO VOLTAGE**, then reconnect with ignition OFF. Allow a fresh idle check. GasDeck cannot detect every battery swap if telemetry never drops.
 
 ## 3. RX / ignition
 
@@ -144,14 +146,17 @@ was missing. See [ETHOS Consumption sensors](https://ethos-doc.frsky-rc.com/mode
 
 **Temp 1** means the first display slot; it can show AES temperature input 5.
 Choose the connected sensor that gives a plausible temperature.
-Set **RPM scale max**, **RPM red zone**, **Temp warning** and **Temp critical** for
-your engine under **Advanced settings**. These display limits do not control the engine.
+Turn on **Advanced settings** and reopen Configure. Choose **RPM scale max** and **RPM red zone**. For a cylinder and exhaust pipe, set **Temp displays** to 2 and select the two sources. Give **Temp 1 warning** and **Temp 1 critical** their own values, then do the same for Temp 2. Each of the four slots keeps its limits when hidden. Earlier shared limits apply to all slots until edited.
+
+Enter warning (30–300 °C) and critical (31–350 °C) values in Celsius even if you display Fahrenheit. The colors in Deck, Digital and Flight log use the matching probe's limits. These settings do not add a sound alarm.
 
 ![One RPM and one temperature display](images/gasdeck-setup-engine.png)
 
 ![Temperature source fields](images/gasdeck-setup-temperature.png)
 
 ## 5. Fuel / flowmeter
+
+New setups use Integrate flow with 500 ml tank capacity, 500 ml loaded and a 20% reserve. Adjust these to your model.
 
 | Field | Select or enter |
 | --- | --- |
@@ -172,25 +177,25 @@ for **Integrate flow**.
 
 ### Refuel and data gaps
 
-Fill the tank, set **Refill amount**, then choose **Refuel... > Confirm** in the
-widget menu or fuel settings. Exit **Synthetic preview** first.
+Set **Refill amount** to the total fuel actually in the tank after filling. Exit Synthetic preview and choose **Refuel... → Confirm** in the Home menu or fuel settings. With the model off, GasDeck records the confirmation and waits for a valid reading. Any earlier consumption is unknown. A counted, active flight blocks Refuel. Confirming while paused completes the session. This action leaves the sensor's own counter unchanged.
 
-Confirmation works immediately with the model switched off or ignition ON.
-If the sensor is offline, the confirmation is registered even though the tank
-meter stays unknown. Switch on the model: the estimate appears when the first
-valid flow reading arrives. Consumption before that reading cannot be recovered.
+**Flow hold time** in Advanced settings applies only to Integrate flow. Select 0 to 15 seconds. The default is **10 seconds** from the last fresh reading. Zero disables the hold. A valid 0 ml/min reading stops consumption.
 
-Refuel is blocked while a counted flight is still running; the dialog explains why.
-A paused flight is completed, keeping its count and qualified log.
-Once flow measurement has started, an unobserved gap makes the estimate unknown
-until another confirmed refill. Confirm an actual refill again after a radio/widget
-restart. Refuel does not reset the AES or any telemetry sensor.
+| During a telemetry gap | What to expect |
+| --- | --- |
+| **FLOW HOLD** | The timer shows elapsed seconds. GasDeck uses the last calibrated rate and keeps the reserve alert active if enabled. At 60 ml/min with 100% calibration, 3 seconds use 3 ml. Changes in throttle can make this estimate inaccurate. |
+| Fresh data within the limit | Calculation continues automatically. The new rate applies going forward. |
+| **FLOW GAP** | The last estimate freezes in grey. Remaining fuel is unknown and the reserve alert stops. A live flow reading can return separately. |
+
+![Estimated fuel during a short interruption](images/flow-hold.png)
+
+![Last estimate after the time limit](images/flow-gap.png)
+
+After FLOW GAP, a restart, a model switch or a change of integrated flow source, check the actual amount on the ground with ignition OFF. Set Refill amount and confirm Refuel again. **Flight log** shows the number of holds and the first occurrence. A longer gap takes priority.
 
 ## 6. Alerts
 
-Choose **Low fuel alert** and **Low RX alert**. Under **Advanced settings**, set the
-**Repeat interval** you want. **Alert RX estimate** (Advanced settings) defaults Off; enable it deliberately for this voltage-based
-battery setup. Fuel alerts use **Reserve / warning**; RX alerts use 30%.
+**Low fuel alert** follows **Reserve / warning**. **Low RX alert** applies at 30% or less. For Voltage estimate and Smart Fuel also enable **Alert RX estimate** in Advanced settings. This defaults off. The separate Smart Fuel start beeps have their own timing. Set **Repeat interval** for ordinary reserve alerts.
 
 For spoken alerts, select **Audio folder**, **Fuel WAV** and **RX battery WAV** under **Advanced settings**.
 No sounds are bundled. Missing or invalid files use a tone.
@@ -248,6 +253,7 @@ that the fuel amount matches **Refill amount** when a valid flow reading is avai
 
 | Remaining from | Required value | How it is used |
 | --- | --- | --- |
+| [Smart Fuel](#smart-fuel) | LiPo, direct pack voltage, dedicated current and mAh | Starting charge estimate minus subsequent consumption |
 | Voltage estimate | Individual pack voltage in V; matching chemistry/cells | Approximate charge from voltage |
 | Consumed mAh | Individual pack consumption in mAh; matching Capacity | Remaining capacity from that pack's consumption |
 | Percent sensor | Individual remaining charge in % | Uses the supplied percentage |
@@ -266,14 +272,9 @@ identify how a supplied % sensor was calculated. Editing a raw
 voltage source's **Range** alone does not turn its value in V into a valid % reading.
 See [ETHOS Percent sensors](https://ethos-doc.frsky-rc.com/model-setup/telemetry/#percent-sensor).
 
-After an unexpected individual consumption-counter reset, check actual charge and
-the mAh readings. Exit preview, confirm valid ignition OFF and choose
-**Accept RX batteries... > Confirm**. It accepts both readings without resetting
-sensors, setting charge to 100%, changing the flight count or refuelling.
-Missing or invalid readings remain unknown.
+For **Consumed mAh**, check the actual charge and meter after an unexpected counter reset. With preview off and ignition confirmed OFF, choose **Accept RX batteries... → Confirm**. With one Smart Fuel pack the menu names the other battery separately. This leaves sensors, fuel and flight count unchanged.
 
-Battery colors: green >40%, yellow ≤40%, orange ≤35%, red ≤30%.
-Unknown shows a neutral empty meter with **--%**. Voltage numbers are neutral.
+Ordinary RX colors are green above 40%, yellow at 36–40%, orange at 31–35% and red at 30% or less. Smart Fuel start colors can override these above 30%. Missing readings show dashes.
 
 ### Other fuel methods and units
 
@@ -362,13 +363,13 @@ Back up the SD card and model together, and check sources if you copy a model.
 
 ### Home menu and navigation
 
-The short-press **Home** menu contains five choices, all visible without scrolling:
+Short-press to open **Home**. The battery actions depend on the selected methods.
 
 | Menu action | Result |
 | --- | --- |
 | Flight log / Dashboard | Switches between dashboard and flight log. |
 | Refuel... | Confirms the loaded fuel amount for a widget-managed estimate. |
-| Accept RX batteries... | Reviews an unexpected consumption-counter reset; requires valid ignition OFF. |
+| Accept RX batteries... or Accept RX1 / RX2 battery... | Check a counter or accept a yellow Smart Fuel start for the indicated pack. |
 | Configure widget | Opens the setup groups above, including Reset live peaks in Flight session. |
 | Configure screens | Opens ETHOS's screen configuration. |
 
@@ -396,7 +397,7 @@ logging continue throughout.
 | Widget missing | scripts/GasDeck/main.lua, restart ETHOS and review Lua errors in Info |
 | Empty RX meter | Selected method/source, chemistry/cells or Capacity, preview Off |
 | Fuel unknown after offline Refuel | Confirmation is registered; switch on the model and wait for a valid selected fuel reading |
-| Unknown fuel after a flow gap | Missing consumption cannot be recovered; confirm an actual refill |
+| FLOW GAP | Check the actual amount on the ground and confirm Refuel. See [data gaps](#refuel-and-data-gaps). |
 | No counted flight | Enable log, ignition, throttle endpoints and qualification gates; diagnostics |
 | Ignition OFF does not complete the flight | Check that the selected ignition source reports valid OFF; unknown status only pauses |
 | No image | Model path; BMP from Suite Image manager or RGB/RGBA 8-bit PNG |
