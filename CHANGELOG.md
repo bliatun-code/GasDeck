@@ -1,5 +1,10 @@
 # GasDeck change log
 
+## 2026.12-v2 - 2026-12-20
+
+- On custom backgrounds, Deck now shows the fuel reserve, RPM red zone and temperature warning markers. Each temperature gauge uses its own warning limit.
+- On ETHOS 1.6.8, light custom backgrounds now use dark text and markers.
+
 ## 2026.12-v1 - 2026-12-20
 
 - Refreshed the Deck layout with a fuel reserve marker, separate RX bars and clearer engine readings. Digital remains available.

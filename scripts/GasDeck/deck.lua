@@ -647,7 +647,7 @@ function SensorSetup.add(owner, panel, rows, current, sourceFor, apply, consumpt
     end)
 end
 local RenderLCD = lcd
-local VERSION = "2026.12-v1"
+local VERSION = "2026.12-v2"
 local MAX_IMAGE_PIXELS, BITMAP_RESERVE = 160000, 65536
 local FLIGHT_SESSION
 local HISTORY_POINTS, GRAPH_BINS = 180, 48
@@ -1721,8 +1721,7 @@ local function palette(widget)
         accent = themeColor(THEME_HIGHLIGHT_COLOR or THEME_FOCUS_COLOR, accent)
     elseif widget.backgroundMode == 3 then
         background = widget.backgroundColor
-        local ok, contrast = pcall(lcd.getContrastingColor, background)
-        if ok and finite(contrast) then foreground = contrast end
+        foreground = DeckCore.view.customForeground(background)
         secondary = foreground
     end
     local colors = widget.colors or {}
@@ -3757,6 +3756,17 @@ do
         blue=lcd.RGB(98,203,255),amber=lcd.RGB(255,189,75)}
     DeckCore.view=V
     V.__index=V
+    function V.customForeground(bg)
+        -- ETHOS 26.2 returns RGB565 without opacity. Opaque black supplies just
+        -- the opacity bits, keeping the native text colour for filled shapes.
+        if lcd.getContrastingColor then
+            local ok, color = pcall(lcd.getContrastingColor, bg)
+            if ok and finite(color) then return color | COLORS.black end
+        end
+        -- ETHOS 1.6.8 has no contrast API. Compare RGB565 luma at mid-grey.
+        local r, g, b = (bg >> 11) & 31, (bg >> 5) & 63, bg & 31
+        return 299*r/31 + 587*g/63 + 114*b/31 >= 500 and COLORS.black or COLORS.white
+    end
     function V:box(x,y,width,height,tone)
         if width>0 and height>0 then rect(x*self.sx,y*self.sy,math.max(1,width*self.sx),math.max(1,height*self.sy),tone) end
     end

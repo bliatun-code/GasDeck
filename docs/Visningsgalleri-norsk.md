@@ -2,7 +2,7 @@
 
 [Home](../README.md) | [English](Display-gallery.md) | [Oppsett](Konfigurasjon-norsk.md)
 
-Alle skjermbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med **ETHOS 26.2.1**. Målingene er eksempler. Sammenlign Deck og Digital, og velg antall turtalls- og temperaturfelt som passer modellen din. Se [Sensor setup](Konfigurasjon-norsk.md#sensor-setup) for hjelp med kildevalgene.
+[Skjermbildene](images/README.md) er fra X20RS-EU-simulatoren med ETHOS 26.2.1. Målingene er eksempler. Sammenlign Deck og Digital, og velg antall turtalls- og temperaturfelt som passer modellen din. Se [Sensor setup](Konfigurasjon-norsk.md#sensor-setup) for hjelp med kildevalgene.
 
 ## Deck og Digital, med og uten bilde
 
@@ -326,6 +326,19 @@ I Digital står metoden under spenningen for hvert batteri. Har LiPo-batteriet e
 ![Egen bakgrunns- og aksentfarge](images/native-gasdeck-custom-theme.png)
 
 **Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Background = Custom**.
+
+På mørk bakgrunn blir strekene for reserve, turtall og temperatur lyse.
+
+</details>
+
+<details>
+<summary>Lys bakgrunn med modellbilde</summary>
+
+![Tank på 76 % med reservestrek ved 20 % og egne streker for turtall og sylindertemperatur](images/gasdeck-custom-markers.png)
+
+**Display style = Deck** · **Background = Custom** · **Image source = Selected model**.
+
+Den svarte streken på tankmåleren viser reserven på 20 %. De tre strekene nederst viser hvor rødsonen for turtall begynner og når hver sylinder får temperaturvarsel. Begge varselgrensene er satt til 150 °C i eksempelet.
 
 </details>
 

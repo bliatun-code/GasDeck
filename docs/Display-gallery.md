@@ -2,7 +2,7 @@
 
 [Home](../README.md) | [Norsk](Visningsgalleri-norsk.md) | [Configuration](Configuration.md)
 
-All screenshots show **GasDeck 2026.12-v1** in the X20RS-EU simulator running **ETHOS 26.2.1**. The readings are illustrative. Compare Deck and Digital below, then choose the RPM and temperature displays that match your model. For help linking sources, see [Sensor setup](Configuration.md#sensor-setup).
+The [screenshots](images/README.md) come from the X20RS-EU simulator running ETHOS 26.2.1. The readings are illustrative. Compare Deck and Digital below, then choose the RPM and temperature displays that match your model. For help linking sources, see [Sensor setup](Configuration.md#sensor-setup).
 
 ## Deck and Digital, with and without a picture
 
@@ -326,6 +326,19 @@ Check the method under each voltage in Digital. For a LiPo with individual volta
 ![Custom background/accent](images/native-gasdeck-custom-theme.png)
 
 **Display style = Deck** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Consumed mAh / Consumed mAh** · **Background = Custom**.
+
+The reserve, RPM and temperature markers turn light on the dark background.
+
+</details>
+
+<details>
+<summary>Light custom background with a model picture</summary>
+
+![Tank at 76% with a reserve line at 20% and separate RPM and cylinder temperature markers](images/gasdeck-custom-markers.png)
+
+**Display style = Deck** · **Background = Custom** · **Image source = Selected model**.
+
+The black line on the fuel gauge marks the 20% reserve. The three lines below it mark the RPM red zone and the two cylinder warnings, both set to 150 °C in this example.
 
 </details>
 

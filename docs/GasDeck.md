@@ -6,7 +6,7 @@
 
 ## Installation
 
-Back up your [models and scripts](#upgrading-and-rollback) before updating. Download the release asset [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip).
+Back up your [models and scripts](#upgrading-and-rollback) before updating. Download the release asset [GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip).
 
 - In **FrSky Suite**, connect your radio, open **Lua library → Install Lua Scripts**, select the ZIP and click **Install scripts**.
 - For manual installation, create `/scripts/GasDeck/` on the radio's script drive. Copy all six files from the ZIP into it. The loader requires both Lua files.
@@ -25,8 +25,8 @@ scripts/
 Restart ETHOS after installation.
 On first installation, select **GasDeck** in a full-screen widget area and configure your model's sources,
 capacities and fuel method.
-Open **Configure widget** from the widget menu and check for **2026.12-v1** at the top.
-Suite displays this release as **26.12.1**.
+Open **Configure widget** from the widget menu and check for **2026.12-v2** at the top.
+Suite displays this release as **26.12.2**.
 If Suite's installed entry has not refreshed, leave and reopen **Lua library**.
 
 If the widget still shows an older version after restarting, reconnect the radio,

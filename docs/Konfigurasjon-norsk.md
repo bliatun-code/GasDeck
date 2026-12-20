@@ -8,11 +8,11 @@
 
 **Ta først kopi av SD-kortet og modellene i ETHOS.** Ta med hele `/scripts/`, også løse `.cfg`- og `.dat`-filer med innstillinger, kildevalg og flytellere. Behold widgeten på modellen. Tidligere metodevalg og kilder beholdes. Eldre utgaver kan avvise nye innstillinger. Ved tilbakeføring gjenoppretter du modeller og skript fra samme kopi.
 
-1. Last ned [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip). Åpne **FrSky Suite → Lua library → Install Lua Scripts**, velg ZIP-filen og trykk **Install scripts**. Ved manuell installasjon kopierer du alle seks utpakkede filer til `/scripts/GasDeck/`.
-2. Start ETHOS på nytt og velg GasDeck i et felt som dekker hele skjermen. Åpne **Configure widget** og kontroller **2026.12-v1** øverst. Suite viser **26.12.1**. Hvis widgeten fortsatt viser feil versjon, fjern bare `/scripts/GasDeck/main.luac` og start på nytt.
+1. Last ned [GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip). Åpne **FrSky Suite → Lua library → Install Lua Scripts**, velg ZIP-filen og trykk **Install scripts**. Ved manuell installasjon kopierer du alle seks utpakkede filer til `/scripts/GasDeck/`.
+2. Start ETHOS på nytt og velg GasDeck i et felt som dekker hele skjermen. Åpne **Configure widget** og kontroller **2026.12-v2** øverst. Suite viser **26.12.2**. Hvis widgeten fortsatt viser feil versjon, fjern bare `/scripts/GasDeck/main.luac` og start på nytt.
 3. Slå av **Synthetic preview** for ekte telemetri. **Full screen required** betyr at du må velge et fullskjermsfelt. Ved **Screen size unavailable** prøver appen å lese skjermmålene igjen.
 
-Skjermbildene viser **GasDeck 2026.12-v1** i X20RS-EU-simulatoren med **ETHOS 26.2.1**. Du kan bruke **Sensor setup** med **Advanced settings** avslått. De detaljerte oppsettsbildene nedenfor viser de ekstra feltene du får når du slår det på. Noen kildefelt står fortsatt tomme. Målingene og flyloggen er eksempler.
+[Skjermbildene](images/README.md) er fra X20RS-EU-simulatoren med ETHOS 26.2.1. Du kan bruke **Sensor setup** med **Advanced settings** avslått. De detaljerte oppsettsbildene nedenfor viser de ekstra feltene du får når du slår det på. Noen kildefelt står fortsatt tomme. Målingene og flyloggen er eksempler.
 
 Tabellene viser forslag til kildevalg for TD SR18 og AES II. Velg kilder etter funksjon og enhet på din egen radio. Kildenavnene kan avvike fra skjermbildene. Se også [Home-meny og navigasjon](#home-meny-og-navigasjon).
 
@@ -319,6 +319,13 @@ MAX viser høyeste observerte verdi. Temperaturgrensene legges inn i °C,
 også når temperaturen vises i Fahrenheit.
 
 Bakgrunn kan være **Radio theme**, **Black** eller **Custom**.
+
+Velg **Background → Custom** og sett **Background color**. Bruk en farge som gjør det lett å skille grønne, gule og røde verdier fra bakgrunnen. I Deck skifter grensestrekene mellom lyst og mørkt. RX-batteriene har hver sin liggende måler.
+
+![Tank på 76 % med reservestrek ved 20 % og egne streker for turtall og sylindertemperatur](images/gasdeck-custom-markers.png)
+
+Den svarte streken på tankmåleren viser reserven på 20 %. De tre strekene nederst viser hvor rødsonen for turtall begynner og når hver sylinder får temperaturvarsel. Begge varselgrensene er satt til 150 °C i eksempelet.
+
 Gyllen aksent er normalfargen. Modellbildet kan være en BMP-fil fra Image manager
 i FrSky Suite eller en RGB/RGBA 8-bit PNG, med høyst 160 000 piksler.
 Velg **480 × 320** eller **480 × 272** under **Output size** i Image manager;

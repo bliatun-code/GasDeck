@@ -6,11 +6,11 @@
 
 Back up the SD card and your ETHOS models together, including all files in `/scripts/`. Keep your configured widget. Read [upgrading and rollback](GasDeck.md#upgrading-and-rollback) before installing.
 
-1. Install [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) in **FrSky Suite → Lua library → Install Lua Scripts**. For [manual installation](GasDeck.md#installation), copy all six extracted files to `/scripts/GasDeck/`.
-2. Restart ETHOS. Select GasDeck in a full-screen area and open **Configure widget**. Check for **2026.12-v1** at the top. Suite displays **26.12.1**.
+1. Install [GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip) in **FrSky Suite → Lua library → Install Lua Scripts**. For [manual installation](GasDeck.md#installation), copy all six extracted files to `/scripts/GasDeck/`.
+2. Restart ETHOS. Select GasDeck in a full-screen area and open **Configure widget**. Check for **2026.12-v2** at the top. Suite displays **26.12.2**.
 3. Turn **Synthetic preview** off for live telemetry. **Full screen required** means the widget needs the entire LCD. If screen dimensions are unavailable, GasDeck retries automatically.
 
-The examples below show **GasDeck 2026.12-v1** in the X20RS-EU simulator running **ETHOS 26.2.1**. The examples show a model partway through setup. **Sensor setup** works with **Advanced settings** off. The detailed settings below show the extra fields available when it is on. Some sources are still blank. The readings and flight history are illustrative.
+The [screenshots](images/README.md) come from the X20RS-EU simulator running ETHOS 26.2.1. The examples show a model partway through setup. **Sensor setup** works with **Advanced settings** off. The detailed settings below show the extra fields available when it is on. Some sources are still blank. The readings and flight history are illustrative.
 
 The tables give example assignments for a TD SR18 and an AES II. Select sources by function and unit on your own radio. Names can differ from those on the screens. See [Home menu and navigation](#home-menu-and-navigation).
 
@@ -317,6 +317,13 @@ MAX is the observed peak. Temperature warning/critical values are entered in °C
 also when the displayed unit is Fahrenheit.
 
 Background can follow **Radio theme**, be **Black** or use **Custom** colors.
+
+Choose **Background → Custom** and set **Background color**. Pick a color that keeps green, yellow and red readings easy to see. In Deck, limit markers switch between light and dark. Each RX battery has its own horizontal bar.
+
+![Tank at 76% with a reserve line at 20% and separate RPM and cylinder temperature markers](images/gasdeck-custom-markers.png)
+
+The black line on the fuel gauge marks the 20% reserve. The three lines below it mark the RPM red zone and the two cylinder warnings, both set to 150 °C in this example.
+
 A golden accent is the normal palette. The model image can be a BMP from
 FrSky Suite's Image manager or an RGB/RGBA 8-bit PNG, with at most 160,000 pixels.
 In Image manager, set **Output size** to **480 × 320** or **480 × 272**; the

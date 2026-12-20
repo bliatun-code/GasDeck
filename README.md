@@ -2,9 +2,9 @@
 
 GasDeck puts fuel, receiver batteries and engine readings on one full-screen dashboard for FrSky ETHOS. Use **ETHOS 26.2.1** for sensor suggestions and remapping. ETHOS 1.6.8 supports manual setup.
 
-**GasDeck 2026.12-v1** · FrSky Suite **26.12.1** · [Norsk veiledning](docs/Konfigurasjon-norsk.md)
+**GasDeck 2026.12-v2** · FrSky Suite **26.12.2** · [Norsk veiledning](docs/Konfigurasjon-norsk.md)
 
-[Download GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) | [Release notes](https://github.com/bliatun-code/GasDeck/releases/tag/gasdeck-2026.12-v1)
+[Download GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip) | [Release notes](https://github.com/bliatun-code/GasDeck/releases/tag/gasdeck-2026.12-v2)
 
 <table>
 <tr>
@@ -15,9 +15,13 @@ GasDeck puts fuel, receiver batteries and engine readings on one full-screen das
 <td><img src="docs/images/native-gasdeck-digital-photo.png" alt="Digital Engine / model picture" width="400"><br><b>Digital Engine / model picture</b></td>
 <td><img src="docs/images/native-gasdeck-digital-hidden.png" alt="Digital Engine / Hidden" width="400"><br><b>Digital Engine / Hidden</b></td>
 </tr>
+<tr>
+<td><img src="docs/images/native-gasdeck-custom-theme.png" alt="Fuel reserve, RPM and temperature markers on a dark background" width="400"><br><b>Deck / dark Custom background</b></td>
+<td><img src="docs/images/gasdeck-custom-markers.png" alt="Tank at 76% with a reserve line at 20% and separate RPM and cylinder temperature markers" width="400"><br><b>Deck / light Custom background</b></td>
+</tr>
 </table>
 
-GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The sensor readings and flight history are illustrative.
+The [screenshots](docs/images/README.md) come from the X20RS-EU simulator running ETHOS 26.2.1. The sensor readings and flight history are illustrative.
 
 [Full display gallery and sensor setups](docs/Display-gallery.md) |
 [Norsk visningsgalleri](docs/Visningsgalleri-norsk.md) |
@@ -27,6 +31,8 @@ GasDeck 2026.12-v1 on the X20RS-EU simulator running ETHOS 26.2.1. The sensor re
 [Lua source](scripts/GasDeck/deck.lua)
 
 ## What's new in December
+
+- **Custom backgrounds** now show the fuel reserve line, RPM red zone and temperature warnings in Deck. The two RX indicators keep their horizontal bars.
 
 - **Deck** groups the tank level, reserve and flow beside two separate RX battery readings. **Digital** gives engine instruments more space. Choose **Hidden** under Image source to use the picture area for readings.
 - [Smart Fuel](docs/Configuration.md#smart-fuel) estimates the starting charge of a partially charged LiPo, then tracks each receiver battery by its own mAh counter.
@@ -55,12 +61,12 @@ Existing models retain their saved methods. See the [illustrated guide](docs/Con
 
 Back up the SD card and ETHOS models together, including loose files under `/scripts/`. Keep the configured widget. Read [upgrading and rollback](docs/GasDeck.md#upgrading-and-rollback) before installing.
 
-Download [GasDeck-2026.12-v1.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v1/GasDeck-2026.12-v1.zip) from the release assets.
+Download [GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip) from the release assets.
 
 - In **FrSky Suite**, open **Lua library → Install Lua Scripts**, select the ZIP and choose **Install scripts**.
 - For manual installation, copy all six files from the ZIP into `/scripts/GasDeck/`. Keep both `main.lua` and `deck.lua`.
 
-Restart ETHOS. Check **2026.12-v1** at the top of **Configure widget** and turn **Synthetic preview** off before using live telemetry. [Installation troubleshooting](docs/GasDeck.md#installation)
+Restart ETHOS. Check **2026.12-v2** at the top of **Configure widget** and turn **Synthetic preview** off before using live telemetry. [Installation troubleshooting](docs/GasDeck.md#installation)
 
 ## Ignition and sorties
 
