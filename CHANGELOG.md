@@ -1,5 +1,14 @@
 # GasDeck change log
 
+## 2026.12-v3 - 2026-12-26
+
+- Choose every telemetry sensor in one place, Sensor setup. **Suggest** and **Remap** fill the same fields, and their suggestions are saved only when you confirm.
+- New sound for high engine temperature, on by default. It plays once at the warning limit and three times at the critical limit, and is silent with ignition OFF. New setups start at 140 °C and 160 °C.
+- Low RX battery sound is on by default, also for estimates. **RX battery reserve** can be set from 1 to 90% and also sets the battery colors. A configured pack that reads 1 V or less also alerts.
+- Fixed a Lua error when saving remapped sensors in models with many sensors.
+- Some menu names have changed. **RX / ignition** is now **Ignition**, **AES engine sensors** is **RPM / temperature**, **RF sources / limits** is **RF limits**, **Flight session** is **Flight log** and **Reserve / warning** is **Fuel reserve**.
+- Existing models keep their sensors, settings and temperature limits. The update turns on **Alert on estimate**. A changed RX reserve or temperature sound, or **Alert on estimate** or **High temp alert** turned off, is saved as GD9. 2026.12-v2 cannot read that format. See [upgrading and rollback](docs/GasDeck.md#upgrading-and-rollback).
+
 ## 2026.12-v2 - 2026-12-20
 
 - On custom backgrounds, Deck now shows the fuel reserve, RPM red zone and temperature warning markers. Each temperature gauge uses its own warning limit.
@@ -32,7 +41,6 @@
 - Sensor setup finds suitable sensors and lets you review and confirm the choices.
 - Supports two RX battery voltages with shared consumption, and suggests the matching battery and fuel-flow methods.
 - Improved handling of saved sensor selections and widget changes.
-
 
 ## 2026.10-v7 - release, 2026-10-24
 

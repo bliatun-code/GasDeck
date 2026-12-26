@@ -43,12 +43,12 @@ Akroflyet illustrerer en tosylindret motor på 120 cc. Velg **Engine count = 1**
 | Rolle i programmet | Telemetri i eksemplene | Aktuelt oppsett |
 | --- | --- | --- |
 | RX1 / RX2 voltage | Separat batterispenning — V | Mottaker/strømfordeler med måling av begge batteritilførslene |
-| RX1 / RX2 consumed | Separate forbrukstellere — mAh | Uavhengig strøm-/forbruksmåling for hvert batteri |
-| RX total | Samlet strøm — A; samlet forbruk — mAh | Målt totalstrøm og teller / ETHOS Consumption |
+| RX1 / RX2 consumed mAh | Separate forbrukstellere — mAh | Uavhengig strøm-/forbruksmåling for hvert batteri |
+| RX total current / mAh | Samlet strøm — A; samlet forbruk — mAh | Målt totalstrøm og teller / ETHOS Consumption |
 | RPM 1–4 | Uavhengig mekanisk turtall — rpm | AES II RPM-innganger eller kompatibel tredjeparts motortelemetri |
-| Temp 1–4 | Uavhengige CHT-prober — °C | AES II med prober som passer de valgte inngangene, eller kompatibel temperaturtelemetri |
-| Flow | Øyeblikkelig drivstoffstrøm — ml/min | AES II med kompatibel flowmeter; velg aktuell flow, ikke gjennomsnitt/maksimum |
-| Fuel used / remaining | Volum eller gjenværende prosent | Velg rollen som Tank value from faktisk trenger |
+| Temperature 1–4 | Uavhengige CHT-prober — °C | AES II med prober som passer de valgte inngangene, eller kompatibel temperaturtelemetri |
+| Fuel flow | Øyeblikkelig drivstoffstrøm — ml/min | AES II med kompatibel flowmeter; velg aktuell flow, ikke gjennomsnitt/maksimum |
+| Fuel used / Fuel remaining | Volum eller gjenværende prosent | Velg feltet som Tank value from faktisk trenger |
 | Ignition | Faktisk status eller bryter-/kanalkommando | En kommando beviser ikke at tenningen har strøm |
 | RF / TX / timer | VFR %, senderspenning V, modelltimer s | Oppdagede mottaker-, radio- og modellkilder |
 
@@ -276,7 +276,7 @@ I Digital står metoden under spenningen for hvert batteri. Har LiPo-batteriet e
 
 ![Percent sensor](images/native-gasdeck-rx-method-2.png)
 
-**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = % sensor / % sensor**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Percent sensor / Percent sensor**.
 
 </details>
 
@@ -338,7 +338,7 @@ På mørk bakgrunn blir strekene for reserve, turtall og temperatur lyse.
 
 **Display style = Deck** · **Background = Custom** · **Image source = Selected model**.
 
-Den svarte streken på tankmåleren viser reserven på 20 %. De tre strekene nederst viser hvor rødsonen for turtall begynner og når hver sylinder får temperaturvarsel. Begge varselgrensene er satt til 150 °C i eksempelet.
+Den svarte streken på tankmåleren viser reserven på 20 %. De tre strekene nederst viser hvor rødsonen for turtall begynner og når hver sylinder får temperaturvarsel. Begge varselgrensene er satt til 140 °C i eksempelet.
 
 </details>
 
@@ -355,7 +355,25 @@ Den svarte streken på tankmåleren viser reserven på 20 %. De tre strekene ned
 
 ## Manglende data og varsling
 
-Sammenlign de manglende målingene nedenfor med [varselet om lite drivstoff](images/gasdeck-low-fuel.png) ved 12 % igjen og 20 % reserve.
+De to første bildene viser høy motortemperatur ved varselgrensen og ved kritisk grense. Sammenlign de manglende målingene nedenfor med [varselet om lite drivstoff](images/gasdeck-low-fuel.png) ved 12 % igjen og 20 % reserve.
+
+<details>
+<summary>Høy motortemperatur</summary>
+
+![Første føler på 146 °C med HIGH ENGINE TEMP og varselgrense på 140 °C](images/gasdeck-high-temperature.png)
+
+**Display style = Deck** · **Image source = Image file** · **Temp displays = 2** · **High temp alert = ON** · **Temp 1 warning = 140 °C**.
+
+</details>
+
+<details>
+<summary>For varm motor</summary>
+
+![Første føler på 163 °C med ENGINE OVERHEAT og kritisk grense på 160 °C](images/gasdeck-overheat.png)
+
+**Display style = Deck** · **Image source = Image file** · **Temp displays = 2** · **High temp alert = ON** · **Temp 1 critical = 160 °C**.
+
+</details>
 
 <details>
 <summary>Mangler turtall, temperatur, drivstoffnivå og forbruk for RX1</summary>

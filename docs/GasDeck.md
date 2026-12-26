@@ -6,7 +6,7 @@
 
 ## Installation
 
-Back up your [models and scripts](#upgrading-and-rollback) before updating. Download the release asset [GasDeck-2026.12-v2.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v2/GasDeck-2026.12-v2.zip).
+Back up your [models and scripts](#upgrading-and-rollback) before updating. Download the release asset [GasDeck-2026.12-v3.zip](https://github.com/bliatun-code/GasDeck/releases/download/gasdeck-2026.12-v3/GasDeck-2026.12-v3.zip).
 
 - In **FrSky Suite**, connect your radio, open **Lua library → Install Lua Scripts**, select the ZIP and click **Install scripts**.
 - For manual installation, create `/scripts/GasDeck/` on the radio's script drive. Copy all six files from the ZIP into it. The loader requires both Lua files.
@@ -25,8 +25,8 @@ scripts/
 Restart ETHOS after installation.
 On first installation, select **GasDeck** in a full-screen widget area and configure your model's sources,
 capacities and fuel method.
-Open **Configure widget** from the widget menu and check for **2026.12-v2** at the top.
-Suite displays this release as **26.12.2**.
+Open **Configure widget** from the widget menu and check for **2026.12-v3** at the top.
+Suite displays this release as **26.12.3**.
 If Suite's installed entry has not refreshed, leave and reopen **Lua library**.
 
 If the widget still shows an older version after restarting, reconnect the radio,
@@ -42,16 +42,16 @@ Under **Appearance**, Deck puts the tank beside separate RX battery bars and sho
 
 ## Upgrading and rollback
 
-Back up the SD card and ETHOS model storage together. Include the full `/scripts/` directory with every loose `.cfg` and `.dat` file. Keep your existing widget. Saved methods, sources, temperature limits and flight counts carry forward. Older models with a single temperature limit pair use it for all four slots. A missing Flow hold time defaults to 10 s.
+Back up the SD card and ETHOS model storage together. Include the full `/scripts/` directory with every loose `.cfg` and `.dat` file. Keep your existing widget. Saved methods, sources, temperature limits and flight counts carry forward. Older models with a single temperature limit pair use it for all four slots. A missing Flow hold time defaults to 10 s. An alert you turned off stays off, except **Alert on estimate**, which is turned on once.
 
-New settings can prevent older releases from opening a model's setup. Before rolling back, save a separate copy of the current state. Restore the older scripts, model and settings files together from the matching backup. A display change cannot convert saved files to an earlier format.
+An unchanged setup can still be read by 2026.12-v2. A changed **RX battery reserve** or **Temperature WAV**, or **Alert on estimate** or **High temp alert** turned off, is saved as GD9. 2026.12-v2 then shows a settings error and leaves the files untouched. Other new settings can prevent older releases from opening a model's setup. Before rolling back, save a separate copy of the current state. Restore the older scripts, model and settings files together from the matching backup. A display change cannot convert saved files to an earlier format.
 
 ## Quick setup
 
 - Enter the chemistry, cell count and capacity of each connected battery. New models use **Voltage estimate** and **Integrate flow**. Check both tank size and actual fuel loaded.
-- Discover sensors in ETHOS. Use [Suggest sensors or Remap sensors](Configuration.md#sensor-setup) to fill gaps or revise saved links. On ETHOS 1.6.8, choose sources manually.
+- Discover sensors in ETHOS. Choose them all in [Sensor setup](Configuration.md#sensor-setup). **Suggest** fills gaps and **Remap** revises saved links. On ETHOS 1.6.8, pick each sensor yourself on the same page.
 - If the source list is empty, a matching **Source backup** may be available with one widget per model. Choose **Review... → Restore** before editing, then check every field.
-- Turn on **Advanced settings** and reopen Configure for separate **Temp 1 warning**, **Temp 1 critical** and corresponding settings for each additional probe. Enter limits in Celsius.
+- Under **Alerts**, set **Temp 1 warning**, **Temp 1 critical** and the corresponding limits for each additional probe. Enter limits in Celsius.
 
 ## Hardware mapping
 
@@ -60,16 +60,16 @@ combined RX consumption, one RPM input, two temperature probes and integrated fu
 
 | Example source and unit | GasDeck assignment |
 | --- | --- |
-| RxBatt1 / RxBatt2 — V | Each RX battery's Voltage source; Remaining from = Voltage estimate |
+| RxBatt1 / RxBatt2 — V | RX1 voltage / RX2 voltage; Remaining from = Voltage estimate |
 | RxCurrent — A | RX total current |
-| Calculated RxConsumption — mAh | RX total consumed |
-| AES RPM 1 — r/m | RPM 1 source |
-| AES temp. 5 — °C | Temp 1 source |
-| Second temperature probe — °C | Temp 2 source |
-| AES flow — ml/min | Flow source; Tank value from = Integrate flow |
-| Ignition switch/channel/status | Ignition status; never inferred from RPM |
-| RSSI 2.4G / RSSI 900M — dB | RF 1 / RF 2 source |
-| VFR 2.4G / VFR 900M — % | Optional distinct Log RF 1 / Log RF 2 source |
+| Calculated RxConsumption — mAh | RX total mAh |
+| AES RPM 1 — r/m | RPM 1 |
+| AES temp. 5 — °C | Temperature 1 |
+| Second temperature probe — °C | Temperature 2 |
+| AES flow — ml/min | Fuel flow; Tank value from = Integrate flow |
+| Ignition switch/channel/status | Ignition status under Ignition; never inferred from RPM |
+| RSSI 2.4G / RSSI 900M — dB | RF1 / RF2 |
+| VFR 2.4G / VFR 900M — % | Optional Log RF1 / Log RF2 |
 
 Sensor names are editable; the reading type and unit must match the field.
 Inactive configuration fields are grey. GasDeck can display up to four selected RPM
@@ -88,6 +88,10 @@ Consult the [FrSky AES II manual](https://www.flyingtech.co.uk/wp-content/upload
 and [FrSky TD SR18 manual](https://www.frsky-rc.com/wp-content/uploads/Downloads/Amanual/TD%20SR18%20Manual.pdf)
 for hardware setup, and [ETHOS telemetry documentation](https://ethos-doc.frsky-rc.com/model-setup/telemetry/)
 for sensor discovery and calculated sources.
+
+## Alerts
+
+All alerts are on in a new setup. **Low RX battery alert** sounds at **RX battery reserve** and also when a configured pack reads 1 V or less for five seconds. **Low fuel alert** sounds at **Fuel reserve**. **High temp alert** sounds when a temperature on the display reaches its warning or critical limit and is silent while **Ignition status** reads OFF. New setups start at 140 °C and 160 °C, which are cautious values for a probe under the spark plug. See [Alerts](Configuration.md#6-alerts).
 
 ## Estimates and safety
 
@@ -138,7 +142,7 @@ select it, then short-press, or touch it directly. **RTN** returns from the log 
 diagnostics to Dashboard; close any open menu first. Another RTN uses ETHOS's normal
 navigation. The background stays still while Home is open, for up to 30 seconds;
 telemetry, alerts and logging continue. **Reset live peaks** is under
-**Configure widget > Flight session**. See [Home menu and navigation](Configuration.md#home-menu-and-navigation).
+**Configure widget > Flight log**. See [Home menu and navigation](Configuration.md#home-menu-and-navigation).
 
 Settings and flight counts are saved separately for each model. Keep the model,
 widget settings and flight-counter files together in your backup when updating

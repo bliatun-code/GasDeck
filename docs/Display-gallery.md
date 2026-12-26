@@ -43,12 +43,12 @@ The **B-24 scale example** has four 20 cc engines. Set **Engine count**, **RPM d
 | Program role | Readings represented in these examples | Suitable installation |
 | --- | --- | --- |
 | RX1 / RX2 voltage | Separate battery voltage — V | A receiver/power-management unit with both feeds measured |
-| RX1 / RX2 consumed | Separate consumption counters — mAh | Independent current/consumption measurement per battery |
-| RX total | Combined current — A; combined consumption — mAh | Measured aggregate current and its counter / ETHOS Consumption |
+| RX1 / RX2 consumed mAh | Separate consumption counters — mAh | Independent current/consumption measurement per battery |
+| RX total current / mAh | Combined current — A; combined consumption — mAh | Measured aggregate current and its counter / ETHOS Consumption |
 | RPM 1–4 | Independent mechanical RPM — rpm | AES II RPM inputs or compatible third-party engine telemetry |
-| Temp 1–4 | Independent CHT probes — °C | AES II with probes suitable for the selected inputs, or compatible temperature telemetry |
-| Flow | Instantaneous fuel flow — ml/min | AES II with a compatible flowmeter; select current flow, not average/maximum |
-| Fuel used / remaining | Volume or remaining percent | Select only the source role required by Tank value from |
+| Temperature 1–4 | Independent CHT probes — °C | AES II with probes suitable for the selected inputs, or compatible temperature telemetry |
+| Fuel flow | Instantaneous fuel flow — ml/min | AES II with a compatible flowmeter; select current flow, not average/maximum |
+| Fuel used / Fuel remaining | Volume or remaining percent | Select only the field required by Tank value from |
 | Ignition | Actual status or a switch/channel command | A command is not proof that ignition power is present |
 | RF / TX / timer | VFR %, transmitter V, model timer s | Discovered receiver/radio/model sources |
 
@@ -276,7 +276,7 @@ Check the method under each voltage in Digital. For a LiPo with individual volta
 
 ![Percent sensor](images/native-gasdeck-rx-method-2.png)
 
-**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = % sensor / % sensor**.
+**Display style = Digital** · **Image source = Hidden** · **Engine count = 1** · **RPM displays = 1** · **Temp displays = 2** · **RPM style = Retro LCD** · **Tank value from = Integrate flow** · **RX1 / RX2 remaining = Percent sensor / Percent sensor**.
 
 </details>
 
@@ -338,7 +338,7 @@ The reserve, RPM and temperature markers turn light on the dark background.
 
 **Display style = Deck** · **Background = Custom** · **Image source = Selected model**.
 
-The black line on the fuel gauge marks the 20% reserve. The three lines below it mark the RPM red zone and the two cylinder warnings, both set to 150 °C in this example.
+The black line on the fuel gauge marks the 20% reserve. The three lines below it mark the RPM red zone and the two cylinder warnings, both set to 140 °C in this example.
 
 </details>
 
@@ -355,7 +355,25 @@ The black line on the fuel gauge marks the 20% reserve. The three lines below it
 
 ## Missing data and warnings
 
-Compare the missing readings below with the [low fuel warning](images/gasdeck-low-fuel.png) at 12% remaining and a 20% reserve.
+The first two screens show high engine temperature at the warning limit and at the critical limit. Compare the missing readings below with the [low fuel warning](images/gasdeck-low-fuel.png) at 12% remaining and a 20% reserve.
+
+<details>
+<summary>High engine temperature</summary>
+
+![First probe at 146 °C with HIGH ENGINE TEMP and the warning limit at 140 °C](images/gasdeck-high-temperature.png)
+
+**Display style = Deck** · **Image source = Image file** · **Temp displays = 2** · **High temp alert = ON** · **Temp 1 warning = 140 °C**.
+
+</details>
+
+<details>
+<summary>Engine overheat</summary>
+
+![First probe at 163 °C with ENGINE OVERHEAT and the critical limit at 160 °C](images/gasdeck-overheat.png)
+
+**Display style = Deck** · **Image source = Image file** · **Temp displays = 2** · **High temp alert = ON** · **Temp 1 critical = 160 °C**.
+
+</details>
 
 <details>
 <summary>Missing RPM, temperature, fuel and RX1 consumption readings</summary>
